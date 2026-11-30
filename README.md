@@ -53,3 +53,6 @@ This repository includes Project Starter's portable agent workflow, scripts, che
 
 - [Contribution guidelines](docs/CONTRIBUTING.md)
 - [Changelog](docs/CHANGELOG.md)
+- [Agent capability inventory](docs/agent-capabilities.md)
+- [Existing-repository integration guide](docs/adopting-existing-repo.md)
+- [Agent framework compatibility research](docs/research/2026-11-29-project-starter-refresh.md)

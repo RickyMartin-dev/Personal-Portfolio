@@ -49,7 +49,15 @@ The `backend/` FastAPI/LangGraph code and Terraform roots deploy the assistant, 
 
 ```bash
 ./scripts/project start --task "Describe the task"
+./scripts/project catchup --target ../another-repo --json
+./scripts/project recall "relevant past work"
+./scripts/project check
+./scripts/project release-check
 ./scripts/project finish --summary "Sanitized outcome"
 ```
 
-Use `.agent-state/second-brain-checkpoint.md` for the active task handoff and keep secrets, customer data, and raw external payloads out of the archive.
+`start` refreshes ignored local context and the task checkpoint. If this checkout has no configured custom Git hooks path or active native hooks, it may set the local `core.hooksPath` to `.githooks`; the hook status is reported. Session hooks are local provider configuration, require provider trust, and do not call AWS or a model. Cursor cloud agents may not run the startup hook, so `AGENTS.md` remains the fallback.
+
+`catchup` is a bounded, read-only inventory for an existing repository. `recall` searches a bounded set of Git subjects and canonical Markdown in this repository; it excludes ignored `resources/`, local state, and external services. `$update-repo` / `/update-repo` and `$update-project-logic` / `/update-project-logic` are agent workflows, not hosted services: they use current official sources when invoked and record dated research under `docs/research/`.
+
+Use `.agent-state/second-brain-checkpoint.md` for the active task handoff and keep secrets, customer data, and raw external payloads out of the archive. Portfolio application checks remain those listed above and in `./scripts/test.sh`; the starter check does not replace UI, backend, or Terraform verification.

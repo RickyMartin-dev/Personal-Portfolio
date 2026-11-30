@@ -1,44 +1,45 @@
 # Research method and evidence standard
 
-Use this reference on each invocation of `update-project-logic`.
+Use this reference for a project-logic refresh. The shared procedure is `prompts/update-project-logic.md`.
 
 ## Scope the scan
 
-- Start from the project's actual stack, agents, skill formats, hook/config surfaces, current research, and last checked date.
-- When provider CLIs are available, record their exact versions and release channels. Compare them with official stable releases and supported versions; treat prereleases and unidentified local builds separately. Review version-sensitive security, sandbox, hook, compaction, and skill-discovery changes. For Claude Code, verify whether the active version discovers project skills from this checkout or linked worktree.
-- Search for meaningful changes since the last relevant report, then verify current behavior in official documentation or release notes. Also check current official guidance when a feature is already in use, even if no new announcement appears.
-- Focus on AI-assisted software development: coding-agent behavior and releases, skill/instruction formats, harnesses and feedback loops, evaluations, memory/context, security, and project-specific AI frameworks or APIs.
-- Prefer project-relevant changes over an exhaustive news roundup. A feature being new or popular does not make it a fit.
+- Start from the actual project stack, coding-agent providers, installed skills, hook/config surfaces, current research, and last review date.
+- Record exact `codex --version`, `claude --version`, and `cursor --version` output when those commands exist. Compare each with the matching official stable release and channel. Treat desktop, CLI, SDK, stable, and preview versions as separate products. Do not infer channel from a version string alone.
+- Capture the active model/provider only if the current session or project explicitly exposes it. Compare relevant model or API changes only for models the project uses. If identity or deployment cannot be checked, say it is not exposed; never infer it from a tool name or a provider default.
+- Compare the bundled Impeccable skill release and engine version separately. Do not update the bundle as a side effect of a research pass.
+- Search for material changes since the last `*-update-project-logic.md` report, then review current official guidance for features already used. The recurring review signal is due 30 days after the newest such report.
+- Focus on AI-assisted software engineering: coding-agent releases, model changes that affect this project, instructions/skill formats, evaluations, context and memory, worktrees, hooks, sandboxing, security, and maintenance practice.
 
 ## Source order
 
-1. Official product documentation, changelogs, migration guides, and security guidance from the tool or framework owner.
-2. The applicable open standard, specification, or primary research paper.
-3. Maintainer-authored engineering reports with a concrete implementation and evidence.
-4. Other reporting only to discover a claim; verify the claim in a primary source before recommending action.
+1. Official product documentation, changelogs, migration guides, model catalogs, and security guidance from the tool or framework owner.
+2. Applicable standards, specifications, and primary research papers.
+3. Maintainer-authored engineering reports with concrete implementations and evidence.
+4. Other reporting only to discover claims; verify each material claim in a primary source.
 
-Record the source title, direct URL, date checked, publication/update date when available, claim supported, applicable product/version, limitation, and adoption decision. Open the source itself; search snippets are discovery leads only. Cross-check potentially breaking or security-sensitive claims against a second primary source or the implementation.
+Open sources before relying on them. Record source title, direct URL, date checked, publication/update date when available, claim, applicable product/version, limitation, and adoption decision. Cross-check breaking or security-sensitive claims against another primary source or the implementation.
 
 ## Adoption test
 
-For each relevant change, answer:
+For every proposal, answer:
 
-- Does this solve an observed project problem or support an accepted goal?
-- Does the project use a compatible version and execution surface?
-- What is the maintenance, security, privacy, migration, or context cost?
-- Can it be trialed and verified reversibly?
+- Does it solve a verified project problem or advance an accepted goal?
+- Is the feature available in the project's provider/version and execution surface?
+- What are its context, token, setup, maintenance, security, privacy, migration, and authority costs?
+- Can it be tried and verified reversibly with the project's existing checks?
 
-For a global CLI update, report the gap and relevant risk; do not install or change the user's tool configuration during this project-local review.
-
-Label the outcome **Adopt**, **Defer**, or **Reject**, with one concise reason. If no credible source or local evidence supports the fit, defer it. Never silently introduce a dependency, permission, network capability, production action, or global configuration.
+Label the result **Adopt**, **Defer**, or **Reject**, with one concise reason. A newer release, more capable model, popular technique, or vendor claim alone is not evidence of fit. Never silently add a dependency, permission, network capability, production action, model pin, or global configuration. Report version gaps; do not install/update global tools or bundled third-party skills during a freshness pass.
 
 ## Durable record and output
 
-- Create or update a dated report under `docs/research/` when the scan finds material new evidence or changes a previous recommendation. Reuse the project's research template and link it from the research index if one exists. Avoid duplicate reports for an unchanged same-day scan.
-- Put accepted project facts in their canonical docs and cite the research report where useful. Keep version-sensitive product guidance dated; do not copy a stale “latest” value into evergreen instructions.
-- If no material upstream change is relevant, record that result briefly in the invocation summary instead of manufacturing an upgrade.
-- Return only the highest-value findings. Each improvement should name the evidence, impact, recommended fix, and whether it needs a decision. Mark an unverified concern as a hypothesis.
+- Create or update a dated report under `docs/research/` when evidence materially changes, the recurring refresh is due, or a new adoption decision is made. Use `docs/templates/research.md` and link it from `docs/research/README.md`.
+- Use the filename `YYYY-MM-DD-update-project-logic.md` for this workflow's report so the deterministic due signal can find it.
+- Record accepted facts in canonical docs and link the report. Keep version-specific claims dated; do not turn “latest” values into evergreen instructions.
+- If no material external change applies, report that briefly. Do not manufacture a tool upgrade.
 
-## Improve the workflow from real use
+## Evals and real failures
 
-When a run misses an intended trigger, skips a required check, makes an unsupported update, or gets corrected by the user, preserve the smallest sanitized reproduction in an existing evaluation set if one is available. After changing the skill, check a realistic positive case and a nearby negative case. Keep evaluation criteria small and observable: invocation, expected artifacts, evidence links, approval boundaries, and concise output. Do not infer a universal rule from one incident or add an expensive model-evaluation framework before repeated failures justify it.
+- When a run misses a trigger, skips a check, makes an unsupported update, or receives a user correction, preserve the smallest sanitized reproduction in the existing provider eval files.
+- Add a realistic positive case and a nearby negative case for a changed trigger or policy. Keep criteria observable: invocation, expected artifacts, evidence links, approval boundaries, and concise output.
+- Do not build a model-eval service or incur model-token cost before repeated evidence shows that local checks and small cases are insufficient.

@@ -18,12 +18,12 @@ SECRET_PATTERNS = (
         ),
         "[REDACTED-PRIVATE-KEY]",
     ),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED-AWS-KEY]"),
-    (re.compile(r"\bASIA[0-9A-Z]{16}\b"), "[REDACTED-AWS-SESSION-KEY]"),
-    (re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b"), "[REDACTED-GITHUB-TOKEN]"),
-    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "[REDACTED-GITHUB-TOKEN]"),
-    (re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}\b"), "[REDACTED-SLACK-TOKEN]"),
-    (re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"), "[REDACTED-API-KEY]"),
+    (re.compile(r"AKIA[0-9A-Z]{16}"), "[REDACTED-AWS-KEY]"),
+    (re.compile(r"ASIA[0-9A-Z]{16}"), "[REDACTED-AWS-SESSION-KEY]"),
+    (re.compile(r"gh[pousr]_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
+    (re.compile(r"github_pat_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
+    (re.compile(r"xox[baprs]-[A-Za-z0-9-]{20,}"), "[REDACTED-SLACK-TOKEN]"),
+    (re.compile(r"sk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (
         re.compile(
             r'''(?i)(?P<prefix>["']?[A-Z0-9_.-]*(?:PASSWORD|PASSWD|SECRET|TOKEN|'''
@@ -37,7 +37,10 @@ SECRET_PATTERNS = (
 
 
 def safe_text(value: Any) -> str:
-    text = str(value or "").replace("\x00", "")
+    text = str(value or "")
+    text = re.sub(r"\x1b\][^\x07]*(?:\x07|\x1b\\)", "", text)
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", text)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
     for pattern, replacement in SECRET_PATTERNS:
         if replacement == "assignment":
             text = pattern.sub(lambda match: f"{match.group('prefix')}[REDACTED]", text)

@@ -1,17 +1,19 @@
 # Automatic handoff
 
-- Updated: 2026-11-18 17:13 EST
-- Snapshot: `docs/compactions/2026-11-18-153807-automatic-session.md`
+- Updated: 2026-11-26 12:42 EST
+- Snapshot: `docs/compactions/2026-11-26-124243-automatic-session.md`
 - Mode: machine-generated, repository-local
 
 ## Latest outcome
 
-See [`current-task.md`](current-task.md) for the active work, companion repository status, and next actions.
+Clarified the About page intro heading; committed on feature branch. Release blocked because GitHub CLI credentials are invalid.
 
 ## Resume path
 
-1. Read `AGENTS.md` and `docs/state/current-task.md` for active task details and owner actions.
-2. Continue from the next action recorded there.
+1. Read `AGENTS.md`.
+2. Read `docs/project-brief.md` and `docs/project-commands.md`.
+3. Read the latest snapshot above.
+4. Continue the active user task.
 
 ## Safety
 

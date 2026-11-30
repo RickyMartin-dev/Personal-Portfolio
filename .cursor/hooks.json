@@ -1,6 +1,12 @@
 {
   "version": 1,
   "hooks": {
+    "sessionStart": [
+      {
+        "command": "bash scripts/agent-session-start.sh cursor",
+        "timeout": 10
+      }
+    ],
     "postToolUse": [
       {
         "command": "[ ! -f \".cursor/skills/impeccable/scripts/impeccable\" ] || sh \".cursor/skills/impeccable/scripts/impeccable\" hook",

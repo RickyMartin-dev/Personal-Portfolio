@@ -72,6 +72,80 @@ python3 "$helper" --archive-root "$vault" --agent claude --hook-input < "$second
 snapshot_count="$(find "$vault/raw/project-snapshots" -type f -name '*.md' | wc -l | tr -d ' ')"
 [[ "$snapshot_count" == 3 ]] || { printf 'A later Claude compaction was not archived separately.\n' >&2; exit 1; }
 
+# Checkpoint reads must reject symlinks that escape the adopting project.
+saved_checkpoint="$project/.agent-state/checkpoint-saved.md"
+external_checkpoint="$TEMP_DIR/external-checkpoint.md"
+printf 'external checkpoint sentinel\n' > "$external_checkpoint"
+mv "$project/.agent-state/second-brain-checkpoint.md" "$saved_checkpoint"
+ln -s "$external_checkpoint" "$project/.agent-state/second-brain-checkpoint.md"
+symlink_event="$TEMP_DIR/codex-symlink-checkpoint.json"
+cat > "$symlink_event" <<EOF
+{"session_id":"session-symlink","turn_id":"turn-symlink","cwd":"$project","hook_event_name":"PreCompact","trigger":"auto"}
+EOF
+python3 "$helper" --archive-root "$vault" --agent codex --hook-input < "$symlink_event" >/dev/null
+if grep -R -qF 'external checkpoint sentinel' "$vault/raw/project-snapshots" || \
+   [[ "$(cat "$external_checkpoint")" != 'external checkpoint sentinel' ]]; then
+  printf 'snapshot archiver read through an external checkpoint symlink.\n' >&2
+  exit 1
+fi
+rm "$project/.agent-state/second-brain-checkpoint.md"
+mv "$saved_checkpoint" "$project/.agent-state/second-brain-checkpoint.md"
+
+# Archiving repository facts must not invoke a configured fsmonitor command.
+fsmonitor_marker="$TEMP_DIR/fsmonitor-was-run"
+fsmonitor_hook="$TEMP_DIR/fsmonitor-hook.sh"
+cat > "$fsmonitor_hook" <<EOF
+#!/usr/bin/env bash
+printf 'executed\n' >> "$fsmonitor_marker"
+printf 'token\\0'
+EOF
+chmod +x "$fsmonitor_hook"
+git -C "$project" config --local core.fsmonitor "$fsmonitor_hook"
+python3 "$helper" --archive-root "$vault" --project-dir "$project" --agent codex --summary 'fsmonitor archive fixture' >/dev/null
+if [[ -e "$fsmonitor_marker" ]]; then
+  printf 'snapshot archiver executed a repository-configured fsmonitor command.\n' >&2
+  exit 1
+fi
+git -C "$project" config --local --unset core.fsmonitor
+
+# The configured archive root is also an output boundary; a symlinked root
+# must not redirect snapshots, indexes, or logs outside the selected vault.
+external_vault="$TEMP_DIR/external-vault"
+symlinked_vault="$TEMP_DIR/symlinked-vault"
+mkdir -p "$external_vault/wiki"
+ln -s "$external_vault" "$symlinked_vault"
+if python3 "$helper" --archive-root "$symlinked_vault" --project-dir "$project" --agent codex --summary 'symlinked archive root fixture' >/dev/null 2>&1; then
+  printf 'snapshot archiver accepted a symlinked archive root.\n' >&2
+  exit 1
+fi
+if [[ -e "$external_vault/raw" || -e "$external_vault/wiki/log.md" ]]; then
+  printf 'snapshot archiver wrote through a symlinked archive root.\n' >&2
+  exit 1
+fi
+redirect_parent="$TEMP_DIR/redirect-target"
+redirect_target="$redirect_parent/child"
+redirected_vault="$TEMP_DIR/redirect/../redirect-target/vault"
+mkdir -p "$redirect_target"
+ln -s "$redirect_target" "$TEMP_DIR/redirect"
+if python3 "$helper" --archive-root "$redirected_vault" --project-dir "$project" --agent codex --summary 'symlink normalization fixture' >/dev/null 2>&1; then
+  printf 'snapshot archiver normalized away a symlinked path component before checking it.\n' >&2
+  exit 1
+fi
+if [[ -e "$redirect_parent/vault/raw" ]]; then
+  printf 'snapshot archiver wrote through a symlink hidden before a parent component.\n' >&2
+  exit 1
+fi
+
+# Hook input is bounded before JSON parsing to keep malformed events from
+# consuming unbounded memory in the compaction callback.
+oversized_event="$TEMP_DIR/oversized-hook-input.json"
+python3 -c 'import sys; sys.stdout.write(" " * 1_000_001)' > "$oversized_event"
+oversized_output="$(python3 "$helper" --archive-root "$vault" --project-dir "$project" --agent codex --hook-input < "$oversized_event" 2>&1)"
+grep -qF 'hook input exceeds the 1 MB limit' <<<"$oversized_output" || {
+  printf 'snapshot archiver did not reject oversized hook input.\n' >&2
+  exit 1
+}
+
 aws_key="AKIA"'1234567890ABCDEF'
 aws_session_key="ASIA"'1234567890ABCDEF'
 github_pat='github_pat_'"01234567890123456789"
@@ -101,6 +175,11 @@ for secret in "$aws_key" "$aws_session_key" "$github_pat" "$slack_token" "$api_k
     exit 1
   fi
 done
+control_text="$(printf '\033[31mplain\033[0m\n' | python3 "$ROOT_DIR/scripts/secret_redaction.py")"
+if [[ "$control_text" == *$'\033'* || "$control_text" != 'plain' ]]; then
+  printf 'snapshot text sanitizer preserved a terminal control character.\n' >&2
+  exit 1
+fi
 grep -R -qF '[REDACTED-AWS-KEY]' "$vault/raw/project-snapshots"
 grep -R -qF '[REDACTED-AWS-SESSION-KEY]' "$vault/raw/project-snapshots"
 grep -R -qF '[REDACTED-SLACK-TOKEN]' "$vault/raw/project-snapshots"
@@ -112,6 +191,27 @@ failure_output="$(python3 "$helper" --archive-root "$broken_archive" --agent cod
 grep -qF 'snapshot archive warning:' <<<"$failure_output"
 grep -qF 'Continue working' <<<"$failure_output"
 [[ -f "$project/.agent-state/second-brain-archive-warning.md" ]] || { printf 'Archive failure warning marker missing.\n' >&2; exit 1; }
+external_warning="$TEMP_DIR/external-warning.md"
+warning_saved="$TEMP_DIR/archive-warning-saved.md"
+printf 'external warning sentinel\n' > "$external_warning"
+mv "$project/.agent-state/second-brain-archive-warning.md" "$warning_saved"
+ln -s "$external_warning" "$project/.agent-state/second-brain-archive-warning.md"
+failure_event="$TEMP_DIR/codex-failure-symlink.json"
+cat > "$failure_event" <<EOF
+{"session_id":"session-failed-symlink","turn_id":"turn-failed-symlink","cwd":"$project","hook_event_name":"PreCompact","trigger":"auto"}
+EOF
+python3 "$helper" --archive-root "$broken_archive" --agent codex --hook-input < "$failure_event" >/dev/null 2>&1
+if [[ "$(cat "$external_warning")" != 'external warning sentinel' || ! -L "$project/.agent-state/second-brain-archive-warning.md" ]]; then
+  printf 'snapshot archiver wrote through a symlinked warning marker.\n' >&2
+  exit 1
+fi
+python3 "$helper" --archive-root "$vault" --project-dir "$project" --agent codex --summary 'successful archive warning marker symlink fixture' >/dev/null
+if [[ "$(cat "$external_warning")" != 'external warning sentinel' || ! -L "$project/.agent-state/second-brain-archive-warning.md" ]]; then
+  printf 'snapshot archiver removed or changed a warning marker through a symlinked state directory.\n' >&2
+  exit 1
+fi
+rm "$project/.agent-state/second-brain-archive-warning.md"
+mv "$warning_saved" "$project/.agent-state/second-brain-archive-warning.md"
 
 unset PROJECT_SNAPSHOT_ARCHIVE_ROOT || true
 disabled_output="$("$ROOT_DIR/scripts/project" archive-snapshot --summary 'not archived by default')"

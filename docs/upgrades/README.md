@@ -10,9 +10,9 @@ The upgrade system keeps improvement continuous without making every agent sessi
 ./scripts/project upgrade improve-memory "Improve project memory recall"
 ```
 
-Suggestions are deterministic signals, not autonomous changes. A proposal must document the problem, scope, expected benefit, evidence commands, rollback, and trust review before promotion.
+Suggestions are deterministic signals from recorded friction, recent failures, unchecked lessons, waiting proposals, stale research, a project-logic review more than 30 days old, or a framework compatibility review more than 30 days old. Those review signals point to their respective shared `update-project-logic` and `update-repo` workflows. The command does not start an agent, call a model, or invent setup work when evidence is absent. Suggestions are not autonomous changes. A proposal must document the problem, scope, expected benefit, evidence commands, rollback, and trust review before promotion.
 
-Use `/update-project-logic` (Claude Code) or `$update-project-logic` (Codex) for a combined pass across current project learning, relevant agent guidance, improvement/security findings, and fresh AI-development research. It can refresh verified documentation and skill guidance; code or authority changes still follow the project's approval and upgrade process.
+Use `/update-project-logic` (Claude Code or Cursor) or `$update-project-logic` (Codex) for project learning, agent capability gaps, user feedback, and relevant model practice. Use `/update-repo` or `$update-repo` for coding-agent framework releases, compatibility, and new ecosystem candidates. Both can refresh verified repository-local guidance; global tools, permissions, protected policy, or production behavior stay behind their existing approval boundaries.
 
 ## Backlog states
 

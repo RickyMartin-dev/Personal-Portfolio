@@ -2,6 +2,12 @@
 
 All notable changes to the portfolio monorepo and its Project Starter integration are recorded here.
 
+## 2026-11-29
+
+- Synced Project Starter `1f61cb9`: added provider session orientation, read-only catch-up, bounded history recall, framework compatibility review, additional hardening, and updated adapter documentation.
+- Preserved the portfolio's Pages/AWS delivery gates and product-specific docs; advanced the pinned checkout action and weekly summary output without adding AWS resources or model calls.
+- Added an exact ignored-fixture filename exception to the secret scanner while retaining content scanning, with regression fixtures for ignored, tracked, and credential-bearing cases.
+
 ## 2026-11-09
 
 - Synced Project Starter `712bd2e`: moved contribution and changelog guides under `docs/`, added README links, enforced the root layout, and adapted contribution guidance to this portfolio.
