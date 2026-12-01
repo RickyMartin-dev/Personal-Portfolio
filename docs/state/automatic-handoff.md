@@ -1,17 +1,17 @@
 # Automatic handoff
 
-- Updated: 2026-11-30 12:00 EST
-- Snapshot: see [`current-task.md`](current-task.md)
+- Updated: 2026-12-01 00:26 EST
+- Snapshot: `docs/compactions/2026-12-01-002543-automatic-session.md`
 - Mode: machine-generated, repository-local
 
 ## Latest outcome
 
-Synced the latest Project Starter workflows, hooks, and checks on `codex/project-starter-sync` for review against `develop`. No backend, frontend, Terraform, or deploy workflow behavior changed. The About page work already merged in PR #70.
+Synced Project Starter hooks and local metrics, fixed archive redaction edge cases, passed all six CI gates, and merged PR 71 to develop
 
 ## Resume path
 
-1. Read `AGENTS.md` and `docs/state/current-task.md` for active task details and owner actions.
-2. Continue from the next action recorded there.
+1. Read `AGENTS.md` and `docs/state/current-task.md` for the completed task record.
+2. For new work, read `docs/project-brief.md` and `docs/project-commands.md`.
 
 ## Safety
 
