@@ -426,9 +426,9 @@ cat > "$project_fixture/docs/compactions/2026-01-recallprobe.md" <<'EOF'
 
 This sanitized project note is the recallprobe result used to orient a later task.
 EOF
-mkdir -p "$project_fixture/.agent-state" "$project_fixture/resources/hermes-agent"
+mkdir -p "$project_fixture/.agent-state" "$project_fixture/resources/reference-checkout"
 printf '# Local state decoy\nrecallprobe should never appear from local state.\n' > "$project_fixture/.agent-state/decoy.md"
-printf '# Ignored resource decoy\nrecallprobe should never appear from resources.\n' > "$project_fixture/resources/hermes-agent/decoy.md"
+printf '# Ignored resource decoy\nrecallprobe should never appear from resources.\n' > "$project_fixture/resources/reference-checkout/decoy.md"
 printf '/resources/\n' > "$project_fixture/.gitignore"
 recall_output="$(
   GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$test_git_config" \
