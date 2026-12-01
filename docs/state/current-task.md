@@ -1,3 +1,9 @@
+# Latest sync: Project Starter workflow refresh (2026-11-30)
+
+- Branch `codex/project-starter-sync` pulls the latest Project Starter workflows, provider session hooks, and checks. It targets `develop` through the required quality gate.
+- Backend, frontend, Terraform, and deploy workflows are unchanged; no AWS resources or costs are affected.
+- Next action: merge to `develop` once required checks pass.
+
 # Latest sync: Portfolio and Vault deployments (2026-11-25)
 
 - Portfolio PR #69 persisted the system-map Inter exception and merged as `456c32d` after all six required checks passed. Post-merge workflow `45730039395` succeeded; build/verification passed and code deployment jobs skipped for this config-only change.
