@@ -21,7 +21,9 @@ This refresh reconciles the portfolio's checked-in Project Starter layer with th
 
 - Kept the existing AWS, chatbot, RAG, and GitHub Pages architecture as authoritative. Generic starter docs were adapted to point to portfolio commands and delivery documentation.
 - Kept local summary sanitization through `scripts/secret_redaction.py` while taking the upstream script's input-size and path-safety hardening.
-- Did not copy generated readiness pages, new `.lavish/` visuals, or upstream `resources/` exceptions. The portfolio `resources/` area remains ignored.
+- **Defer:** generated readiness pages, new `.lavish/` visuals, and the upstream Hermes-specific `resources/hermes-agent` scanner exception and its fixtures. The portfolio `resources/` area remains ignored and is pruned only through the guarded `skip-tree:resources` rule.
+- Kept the portfolio's own hardening fixtures (impeccable provider-copy parity, option-like and `.env.local` filenames, AWS environment-assignment redaction, and compaction working-directory isolation) alongside the upstream fixtures.
+- `project start` may set `core.hooksPath` to `.githooks` when no custom path or active native hooks exist, as the owner requested. It reports the change with an opt-out command, and the provider SessionStart timeout is 60 seconds; the helper measured about 11 seconds warm and 34 seconds cold locally.
 - Added guarded `skip-tree:` rules for local-only ignored resources and generated dependency trees. The scanner prunes them only while Git confirms the directories are ignored and contain no tracked files; committed and ordinary untracked source remains scanned.
 - Kept unrelated local edits and the portfolio's deployment workflows. The two repositories have unrelated Git histories, so integration was done as a reviewed, file-level merge rather than joining their histories.
 
@@ -34,5 +36,7 @@ This refresh reconciles the portfolio's checked-in Project Starter layer with th
 - [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) is the pinned revision adopted from the latest Project Starter checkout.
 
 ## Limits and recheck trigger
+
+Upstream performance or productivity claims were not benchmarked for this portfolio and remain unverified. Only the local SessionStart helper timing above was measured.
 
 This is a point-in-time documentation and adapter review, not a guarantee that every provider release is supported. The workflow uses **Adopt**, **Defer**, or **No change** decisions and performs broad ecosystem discovery every 90 days when invoked. Re-run `/update-repo` or `$update-repo` when a provider changes its hook/skill contract, when local client versions change materially, or when the 30-day compatibility signal is due. Re-run project checks after changing shared scripts or adapters.

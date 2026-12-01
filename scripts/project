@@ -417,6 +417,8 @@ doctor_json() {
 state_dir="$ROOT_DIR/.agent-state"
 local_context="$state_dir/session-context.md"
 hooks_status="available"
+hooks_changed=false
+hooks_notice='Set core.hooksPath to .githooks; repository-controlled .githooks/pre-commit and .githooks/pre-push will now run on git commit and git push. To opt out persistently, run: git config core.hooksPath .git/hooks'
 
 ensure_agent_state_safe() {
   local state_path="$ROOT_DIR/.agent-state" target
@@ -1265,6 +1267,7 @@ install_hooks() {
       fi
       if git -C "$ROOT_DIR" config core.hooksPath .githooks 2>/dev/null; then
         hooks_status="installed"
+        hooks_changed=true
       else
         hooks_status="available-but-not-installed"
       fi
@@ -1442,10 +1445,13 @@ start_session() {
     exit 1
   fi
   if [[ "$json" == true ]]; then
-    printf '{"status":"ready","task":"%s","localContext":".agent-state/session-context.md","snapshotCheckpoint":".agent-state/second-brain-checkpoint.md","hooks":"%s","next":"implement the user task, then run ./scripts/project finish"}\n' "$(json_safe "$task")" "$hooks_status"
+    local notice_json=''
+    [[ "$hooks_changed" != true ]] || notice_json=",\"hooksNotice\":\"$(json_safe "$hooks_notice")\""
+    printf '{"status":"ready","task":"%s","localContext":".agent-state/session-context.md","snapshotCheckpoint":".agent-state/second-brain-checkpoint.md","hooks":"%s","hooksChanged":%s%s,"next":"implement the user task, then run ./scripts/project finish"}\n' "$(json_safe "$task")" "$hooks_status" "$hooks_changed" "$notice_json"
   else
     printf 'automatic session ready.\n'
     printf 'Local context: .agent-state/session-context.md\nHooks: %s\n' "$hooks_status"
+    [[ "$hooks_changed" != true ]] || printf 'Hooks notice: %s\n' "$hooks_notice"
     printf 'Snapshot checkpoint: .agent-state/second-brain-checkpoint.md\n'
     printf 'Task: %s\n' "$(sanitize_summary "$task")"
     printf 'Next: implement the request; finish with ./scripts/project finish --summary "..."\n'

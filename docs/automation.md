@@ -20,7 +20,7 @@ This command is idempotent and local-only. It:
 
 - detects common language, package, build, test, and source signals without installing anything;
 - refreshes `.agent-state/session-context.md`, which is ignored machine-local context;
-- installs the repository's project-local Git hooks only when no custom hook path or active native Git hooks exist;
+- installs the repository's project-local Git hooks only when no custom hook path or active native Git hooks exist, and reports the change with an opt-out command (`git config core.hooksPath .git/hooks`);
 - runs the quick starter contract check (required files, shell syntax, and whitespace), not the slower security fixture suite;
 - surfaces only evidence-backed upgrade signals; it stays quiet when the repo has none;
 - searches Git commit subjects and canonical project Markdown for up to five task-related history matches and writes sanitized snippets into local context.

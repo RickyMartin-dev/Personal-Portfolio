@@ -4,16 +4,17 @@ Use the catch-up workflow before copying files. It discovers the target project'
 
 ## Update an older Project Starter checkout
 
-If the older checkout shares this repository's Git history, update it by fast-forwarding the complete branch history:
+This portfolio and Project Starter have unrelated Git histories, so upstream changes arrive as a reviewed file-level sync rather than a pull or merge of upstream history:
 
 ```bash
 git status --short
-git pull --ff-only origin develop
-./scripts/project check
-./scripts/project release-check
+git fetch origin develop
+git switch -c codex/project-starter-sync origin/develop
+git clone https://github.com/RickyMartin-dev/project-starter.git ../project-starter
+./scripts/project catchup --target ../project-starter --json
 ```
 
-This keeps the intermediate script, manifest, scanner, and fixture changes together. Do not transplant only the latest working-tree diff onto an older layout. If the target branch has local commits or the history is unrelated, stop before merging and use the catch-up workflow to map and preserve its changes.
+Compare the upstream checkout with this repository, port the reviewed script, manifest, scanner, adapter, and fixture changes together, and keep portfolio-specific decisions (AWS, chatbot, RAG, deployment routing, and approval controls) authoritative. Record the upstream revision and Adopt/Defer decisions in a dated `docs/research/YYYY-MM-DD-update-repo.md` note. Then run `./scripts/project check` and `./scripts/project release-check`, and open a pull request to `develop`; never force-push or bypass its required checks.
 
 ## Catch up first
 

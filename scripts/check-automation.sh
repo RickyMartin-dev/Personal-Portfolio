@@ -254,10 +254,41 @@ start_output="$(
   GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$test_git_config" \
     "$project_fixture/scripts/project" start --task "$task_payload" --json
 )"
-if ! grep -qF '"hooks":"installed"' <<<"$start_output"; then
-  printf 'CLI start did not install the project hooks in a clean fixture.\n' >&2
+if ! python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+assert d["hooks"] == "installed" and d["hooksChanged"] is True
+assert "core.hooksPath" in d["hooksNotice"] and "pre-commit" in d["hooksNotice"] and "pre-push" in d["hooksNotice"]
+assert "git config core.hooksPath .git/hooks" in d["hooksNotice"]
+' "$start_output" 2>/dev/null; then
+  printf 'CLI start did not install the project hooks with a visible change notice in a clean fixture.\n' >&2
   failures=$((failures + 1))
 fi
+repeat_start_output="$(
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$test_git_config" \
+    "$project_fixture/scripts/project" start --task 'repeat start' --json
+)"
+if ! python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+assert d["hooks"] == "installed" and d["hooksChanged"] is False and "hooksNotice" not in d
+' "$repeat_start_output" 2>/dev/null; then
+  printf 'CLI start reported a hook change when the hook path was already configured.\n' >&2
+  failures=$((failures + 1))
+fi
+opt_out_fixture="$fixture_dir/hooks-opt-out-fixture"
+cp -R "$project_fixture" "$opt_out_fixture"
+git -C "$opt_out_fixture" config --local core.hooksPath .git/hooks
+opt_out_output="$(
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$test_git_config" \
+    "$opt_out_fixture/scripts/project" start --task 'opted out' --json
+)"
+if [[ "$(git -C "$opt_out_fixture" config --local --get core.hooksPath)" != '.git/hooks' ]] || \
+   ! python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["hooks"]=="custom-hooks-configured" and d["hooksChanged"] is False' "$opt_out_output" 2>/dev/null; then
+  printf 'CLI start overrode the documented hook opt-out.\n' >&2
+  failures=$((failures + 1))
+fi
+rm -rf "$opt_out_fixture"
 if [[ "$(cat "$project_fixture/scripts/last-check-args")" != '--quick' ]]; then
   printf 'CLI start did not use the fast starter check.\n' >&2
   failures=$((failures + 1))
@@ -303,6 +334,17 @@ contexts.append(cursor["additional_context"])
 assert all(c.startswith("Project Starter refreshed") and ".agent-state/session-context.md" in c for c in contexts)
 ' "$session_start_output" "$claude_start_output" "$cursor_start_output" 2>/dev/null; then
   printf 'provider session-start output is not a successful context payload in each provider format.\n' >&2
+  failures=$((failures + 1))
+fi
+git -C "$project_fixture" config --local --unset core.hooksPath
+hook_notice_output="$("$project_fixture/scripts/agent-session-start.sh" claude)"
+if [[ "$(git -C "$project_fixture" config --local --get core.hooksPath)" != '.githooks' ]] || \
+   ! python3 -c '
+import json, sys
+context = json.loads(sys.argv[1])["hookSpecificOutput"]["additionalContext"]
+assert "core.hooksPath" in context and "git config core.hooksPath .git/hooks" in context
+' "$hook_notice_output" 2>/dev/null; then
+  printf 'session-start hook installed project hooks without telling the agent to report the change.\n' >&2
   failures=$((failures + 1))
 fi
 
