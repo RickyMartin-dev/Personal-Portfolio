@@ -351,11 +351,17 @@ fi
 mv "$project_fixture/scripts/check-starter.sh" "$project_fixture/scripts/check-starter.pass.sh"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$project_fixture/scripts/check-starter.sh"
 chmod +x "$project_fixture/scripts/check-starter.sh"
+git -C "$project_fixture" config --local --unset core.hooksPath
 if ! startup_warning="$("$project_fixture/scripts/agent-session-start.sh" codex 2>&1)" || \
    ! grep -qF 'did not complete' <<<"$startup_warning"; then
   printf 'session-start hook did not fail open with an actionable diagnostic.\n' >&2
   failures=$((failures + 1))
 fi
+if git -C "$project_fixture" config --local --get core.hooksPath >/dev/null 2>&1; then
+  printf 'failed startup validation changed core.hooksPath without reporting it.\n' >&2
+  failures=$((failures + 1))
+fi
+git -C "$project_fixture" config --local core.hooksPath .githooks
 mv "$project_fixture/scripts/check-starter.pass.sh" "$project_fixture/scripts/check-starter.sh"
 
 # Repository status helpers must not execute a contributor-configured fsmonitor

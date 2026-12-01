@@ -1437,13 +1437,13 @@ start_session() {
     esac
   done
   ensure_agent_state_safe || return 1
-  install_hooks
   refresh_local_context "$task"
   refresh_snapshot_checkpoint "$task"
   if ! "$ROOT_DIR/scripts/check-starter.sh" --quick >/dev/null; then
     printf 'automatic start failed: core starter files, shell syntax, or whitespace are unhealthy; run ./scripts/project check for the full report.\n' >&2
     exit 1
   fi
+  install_hooks
   if [[ "$json" == true ]]; then
     local notice_json=''
     [[ "$hooks_changed" != true ]] || notice_json=",\"hooksNotice\":\"$(json_safe "$hooks_notice")\""
