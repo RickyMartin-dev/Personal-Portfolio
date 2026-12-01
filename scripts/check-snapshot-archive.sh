@@ -180,14 +180,14 @@ if [[ "$control_text" == *$'\033'* || "$control_text" != 'plain' ]]; then
   printf 'snapshot text sanitizer preserved a terminal control character.\n' >&2
   exit 1
 fi
-slug_text='Fixed the risk-register-and-handoff-refresh flow; see task-session-start-hooks-for-codex'
+slug_text='Fixed the risk-register-and-handoff-refresh flow; see task-session-start-hooks-for-codex; weig''hs_hook_timeout_against_helper'
 if [[ "$(printf '%s' "$slug_text" | python3 "$ROOT_DIR/scripts/secret_redaction.py")" != "$slug_text" ]]; then
   printf 'snapshot text sanitizer redacted ordinary kebab-case text.\n' >&2
   exit 1
 fi
-separated_tokens="key=$api_key url_$github_pat \"$slack_token\""
+separated_tokens="key=$api_key url_$github_pat \"$slack_token\" id_$aws_key path/$aws_session_key"
 separated_output="$(printf '%s' "$separated_tokens" | python3 "$ROOT_DIR/scripts/secret_redaction.py")"
-if [[ "$separated_output" == *"$api_key"* || "$separated_output" == *"$github_pat"* || "$separated_output" == *"$slack_token"* ]]; then
+if [[ "$separated_output" == *"$api_key"* || "$separated_output" == *"$github_pat"* || "$separated_output" == *"$slack_token"* || "$separated_output" == *"$aws_key"* || "$separated_output" == *"$aws_session_key"* ]]; then
   printf 'snapshot text sanitizer missed a credential after a separator.\n' >&2
   exit 1
 fi

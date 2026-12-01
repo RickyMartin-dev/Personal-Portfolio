@@ -18,11 +18,11 @@ SECRET_PATTERNS = (
         ),
         "[REDACTED-PRIVATE-KEY]",
     ),
-    (re.compile(r"AKIA[0-9A-Z]{16}"), "[REDACTED-AWS-KEY]"),
-    (re.compile(r"ASIA[0-9A-Z]{16}"), "[REDACTED-AWS-SESSION-KEY]"),
-    (re.compile(r"gh[pousr]_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
-    (re.compile(r"github_pat_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
-    (re.compile(r"xox[baprs]-[A-Za-z0-9-]{20,}"), "[REDACTED-SLACK-TOKEN]"),
+    (re.compile(r"(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}"), "[REDACTED-AWS-KEY]"),
+    (re.compile(r"(?<![A-Za-z0-9])ASIA[0-9A-Z]{16}"), "[REDACTED-AWS-SESSION-KEY]"),
+    (re.compile(r"(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
+    (re.compile(r"(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
+    (re.compile(r"(?<![A-Za-z0-9])xox[baprs]-[A-Za-z0-9-]{20,}"), "[REDACTED-SLACK-TOKEN]"),
     (re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (
         re.compile(

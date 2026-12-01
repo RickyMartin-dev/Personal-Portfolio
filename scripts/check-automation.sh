@@ -425,7 +425,7 @@ title_prefix="$(printf '%110s' '' | tr ' ' 'x')"
 title_key_prefix='AKIA'
 title_key_suffix='1234567890ABCDEF'
 mkdir -p "$project_fixture/.agents/skills/partialcredential-recall"
-printf '%s%s%s\n\nThis partialcredentialprobe output verifies complete-title sanitization.\n' '# ' "$title_prefix" "$title_key_prefix$title_key_suffix" > "$project_fixture/.agents/skills/partialcredential-recall/SKILL.md"
+printf '%s%s%s\n\nThis partialcredentialprobe output verifies complete-title sanitization.\n' '# ' "$title_prefix" "_$title_key_prefix$title_key_suffix" > "$project_fixture/.agents/skills/partialcredential-recall/SKILL.md"
 partial_credential_output="$(GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$test_git_config" "$project_fixture/scripts/project" recall partialcredentialprobe --limit 1 --json)"
 if grep -qF 'AKIA' <<<"$partial_credential_output"; then
   printf 'CLI recall truncated a credential before sanitizing its title.\n' >&2

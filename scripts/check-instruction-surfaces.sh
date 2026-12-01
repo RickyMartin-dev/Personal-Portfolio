@@ -39,8 +39,8 @@ for workflow in plan verify review learn research promote specialist compact upg
   done
 done
 
-agent_surfaces=(AGENTS.md CLAUDE.md .agents/skills/project-catchup/SKILL.md .agents/skills/update-project-logic/SKILL.md .agents/skills/update-repo/SKILL.md .cursor .claude prompts)
-if grep -RInE \
+agent_surfaces=(AGENTS.md CLAUDE.md .cursor .claude .codex .agents prompts)
+if grep -RIqsE \
   -e 'curl[[:space:]].*\|[[:space:]]*(sh|bash)' \
   -e 'rm[[:space:]]+-rf[[:space:]]+/' \
   -e 'git[[:space:]]+push[[:space:]]+--force' \
