@@ -180,6 +180,17 @@ if [[ "$control_text" == *$'\033'* || "$control_text" != 'plain' ]]; then
   printf 'snapshot text sanitizer preserved a terminal control character.\n' >&2
   exit 1
 fi
+slug_text='Fixed the risk-register-and-handoff-refresh flow; see task-session-start-hooks-for-codex'
+if [[ "$(printf '%s' "$slug_text" | python3 "$ROOT_DIR/scripts/secret_redaction.py")" != "$slug_text" ]]; then
+  printf 'snapshot text sanitizer redacted ordinary kebab-case text.\n' >&2
+  exit 1
+fi
+separated_tokens="key=$api_key url_$github_pat \"$slack_token\""
+separated_output="$(printf '%s' "$separated_tokens" | python3 "$ROOT_DIR/scripts/secret_redaction.py")"
+if [[ "$separated_output" == *"$api_key"* || "$separated_output" == *"$github_pat"* || "$separated_output" == *"$slack_token"* ]]; then
+  printf 'snapshot text sanitizer missed a credential after a separator.\n' >&2
+  exit 1
+fi
 grep -R -qF '[REDACTED-AWS-KEY]' "$vault/raw/project-snapshots"
 grep -R -qF '[REDACTED-AWS-SESSION-KEY]' "$vault/raw/project-snapshots"
 grep -R -qF '[REDACTED-SLACK-TOKEN]' "$vault/raw/project-snapshots"

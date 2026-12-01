@@ -23,7 +23,7 @@ SECRET_PATTERNS = (
     (re.compile(r"gh[pousr]_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
     (re.compile(r"github_pat_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
     (re.compile(r"xox[baprs]-[A-Za-z0-9-]{20,}"), "[REDACTED-SLACK-TOKEN]"),
-    (re.compile(r"sk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
+    (re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (
         re.compile(
             r'''(?i)(?P<prefix>["']?[A-Z0-9_.-]*(?:PASSWORD|PASSWD|SECRET|TOKEN|'''

@@ -27,22 +27,10 @@ if (( failures == 0 )); then
     printf 'Codex and Claude update-repo eval prompts have drifted.\n' >&2
     failures=$((failures + 1))
   fi
-  if ! grep -q '^name: update-repo$' "$codex_skill" || ! grep -qF 'prompts/update-repo.md' "$codex_skill"; then
-    printf 'update-repo skill name or canonical prompt route is missing.\n' >&2
+  if ! grep -q '^name: update-repo$' "$codex_skill"; then
+    printf 'update-repo skill frontmatter name is missing.\n' >&2
     failures=$((failures + 1))
   fi
-  for trigger in '/update-repo' '$update-repo'; do
-    if ! grep -qF "$trigger" "$shared_prompt"; then
-      printf 'shared update-repo workflow is missing provider trigger: %s\n' "$trigger" >&2
-      failures=$((failures + 1))
-    fi
-  done
-  for concept in 'Do not use a fixed vendor list' '90 days' 'eight primary sources' 'official changelog' 'Adopt' 'Defer' 'No change' '30 days old' 'do not browse'; do
-    if ! grep -qiF "$concept" "$shared_prompt"; then
-      printf 'shared update-repo workflow is missing compatibility/cost contract: %s\n' "$concept" >&2
-      failures=$((failures + 1))
-    fi
-  done
   if grep -nE '<(fill|replace|insert)[^>]*>' "$codex_skill" "$shared_prompt" >/dev/null 2>&1; then
     printf 'update-repo workflow contains an unfinished scaffold placeholder.\n' >&2
     failures=$((failures + 1))

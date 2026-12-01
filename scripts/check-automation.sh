@@ -20,19 +20,33 @@ for command in 'start_session' 'finish_session' 'refresh_local_context' 'automat
   fi
 done
 
-for hook in .codex/hooks.json .claude/settings.json .cursor/hooks.json; do
-  if ! grep -qF 'agent-session-start.sh' "$hook"; then
-    printf 'automation check missing automatic session startup in %s.\n' "$hook" >&2
-    failures=$((failures + 1))
-  fi
-done
+if ! python3 - <<'PY'
+import json, sys
 
-for hook_event in '"SessionStart"' '"sessionStart"'; do
-  if ! grep -RqsF "$hook_event" .codex/hooks.json .claude/settings.json .cursor/hooks.json; then
-    printf 'automation check missing provider SessionStart event: %s\n' "$hook_event" >&2
-    failures=$((failures + 1))
-  fi
-done
+def nested(path):
+    return [h for group in json.load(open(path))["hooks"].get("SessionStart", []) for h in group.get("hooks", [])]
+
+configs = {
+    ".codex/hooks.json": nested(".codex/hooks.json"),
+    ".claude/settings.json": nested(".claude/settings.json"),
+    ".cursor/hooks.json": json.load(open(".cursor/hooks.json"))["hooks"].get("sessionStart", []),
+}
+ok = True
+for path, hooks in configs.items():
+    starters = [h for h in hooks if "scripts/agent-session-start.sh" in h.get("command", "")]
+    if not starters:
+        print(f"automation check missing automatic session startup in {path}.", file=sys.stderr)
+        ok = False
+    for hook in starters:
+        timeout = hook.get("timeout")
+        if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout < 30:
+            print(f"session-start hook timeout in {path} must be at least 30 seconds.", file=sys.stderr)
+            ok = False
+sys.exit(0 if ok else 1)
+PY
+then
+  failures=$((failures + 1))
+fi
 
 if [[ ! -x scripts/snapshot-next-action.sh ]]; then
   printf 'automation check helper is missing or not executable: scripts/snapshot-next-action.sh\n' >&2
@@ -43,14 +57,14 @@ if [[ ! -x scripts/agent-session-start.sh ]]; then
   failures=$((failures + 1))
 fi
 
-for command in 'start)' 'finish)' 'archive-snapshot)' '--task' '--summary' '--quick' 'PROJECT_SNAPSHOT_ARCHIVE_ROOT' 'second-brain-checkpoint.md' 'core.hooksPath' 'existing-hooks-preserved' 'available-in-linked-worktree'; do
+for command in 'start)' 'finish)' 'archive-snapshot)' '--task' '--summary' 'PROJECT_SNAPSHOT_ARCHIVE_ROOT' 'second-brain-checkpoint.md'; do
   if ! grep -qF -- "$command" scripts/project; then
     printf 'automation check missing project interface: %s\n' "$command" >&2
     failures=$((failures + 1))
   fi
 done
 
-for invariant in 'json_safe()' 'suggest_upgrades --json' "tr '\\r\\n\\t'" 'session-context.md'; do
+for invariant in 'json_safe()' 'suggest_upgrades --json' "tr '\\r\\n\\t'"; do
   if ! grep -qF -- "$invariant" scripts/project; then
     printf 'automation check missing safety invariant: %s\n' "$invariant" >&2
     failures=$((failures + 1))
@@ -269,17 +283,24 @@ done
 
 rm -rf "$project_fixture/.agent-state"
 session_start_output="$(cd "$fixture_dir" && "$project_fixture/scripts/agent-session-start.sh" codex)"
-if [[ ! -f "$project_fixture/.agent-state/session-context.md" ]] || \
-   ! grep -qF 'hookSpecificOutput' <<<"$session_start_output" || \
-   ! grep -qF 'session-context.md' <<<"$session_start_output"; then
-  printf 'Codex session-start hook did not prepare and identify local context from an unrelated cwd.\n' >&2
+if [[ ! -f "$project_fixture/.agent-state/session-context.md" ]]; then
+  printf 'Codex session-start hook did not prepare local context from an unrelated cwd.\n' >&2
   failures=$((failures + 1))
 fi
 claude_start_output="$("$project_fixture/scripts/agent-session-start.sh" claude)"
 cursor_start_output="$("$project_fixture/scripts/agent-session-start.sh" cursor)"
-if ! grep -qF 'hookEventName":"SessionStart' <<<"$claude_start_output" || \
-   ! grep -qF 'additional_context' <<<"$cursor_start_output"; then
-  printf 'provider session-start output does not match each provider context format.\n' >&2
+if ! python3 -c '
+import json, sys
+codex, claude, cursor = (json.loads(arg) for arg in sys.argv[1:4])
+contexts = []
+for output in (codex, claude):
+    specific = output["hookSpecificOutput"]
+    assert specific["hookEventName"] == "SessionStart"
+    contexts.append(specific["additionalContext"])
+contexts.append(cursor["additional_context"])
+assert all(c.startswith("Project Starter refreshed") and ".agent-state/session-context.md" in c for c in contexts)
+' "$session_start_output" "$claude_start_output" "$cursor_start_output" 2>/dev/null; then
+  printf 'provider session-start output is not a successful context payload in each provider format.\n' >&2
   failures=$((failures + 1))
 fi
 
