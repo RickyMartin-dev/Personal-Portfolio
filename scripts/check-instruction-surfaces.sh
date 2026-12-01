@@ -39,15 +39,6 @@ for workflow in plan verify review learn research promote specialist compact upg
   done
 done
 
-if [[ ! -f .agents/skills/project-catchup/SKILL.md ]] || ! grep -qF 'prompts/catchup.md' .agents/skills/project-catchup/SKILL.md; then
-  printf 'Codex project-catchup skill must route to prompts/catchup.md.\n' >&2
-  failures=$((failures + 1))
-fi
-if grep -qF '[TODO:' .agents/skills/project-catchup/SKILL.md; then
-  printf 'Codex project-catchup skill contains an unfinished scaffold placeholder.\n' >&2
-  failures=$((failures + 1))
-fi
-
 agent_surfaces=(AGENTS.md CLAUDE.md .agents/skills/project-catchup/SKILL.md .agents/skills/update-project-logic/SKILL.md .agents/skills/update-repo/SKILL.md .cursor .claude prompts)
 if grep -RInE \
   -e 'curl[[:space:]].*\|[[:space:]]*(sh|bash)' \

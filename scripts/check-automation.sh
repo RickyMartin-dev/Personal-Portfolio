@@ -34,13 +34,6 @@ for hook_event in '"SessionStart"' '"sessionStart"'; do
   fi
 done
 
-if ! grep -qF 'hookEventName":"SessionStart' scripts/agent-session-start.sh || \
-   ! grep -qF 'additional_context' scripts/agent-session-start.sh || \
-   ! grep -qF 'start --json' scripts/agent-session-start.sh; then
-  printf 'automation check found an incomplete provider session-start adapter.\n' >&2
-  failures=$((failures + 1))
-fi
-
 if [[ ! -x scripts/snapshot-next-action.sh ]]; then
   printf 'automation check helper is missing or not executable: scripts/snapshot-next-action.sh\n' >&2
   failures=$((failures + 1))

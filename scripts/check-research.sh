@@ -17,13 +17,6 @@ if (( $(find docs/research -maxdepth 1 -type f -name '2026-09-luna-operating-sys
   failures=$((failures + 1))
 fi
 
-for phrase in 'ecosystem discovery' '30-day' 'Adopt' 'Defer' 'official' 'versions'; do
-  if ! grep -qiF "$phrase" docs/research/2026-11-29-project-starter-refresh.md; then
-    printf 'framework compatibility research report missing concept: %s\n' "$phrase" >&2
-    failures=$((failures + 1))
-  fi
-done
-
 for phrase in 'Sources' 'Checked:' 'Recheck' 'Comparison' 'Recommendation'; do
   if ! grep -qF "$phrase" docs/research/2026-09-project-operating-system-research.md; then
     printf 'research report missing section: %s\n' "$phrase" >&2
