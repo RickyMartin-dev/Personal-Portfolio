@@ -53,7 +53,7 @@ required_files=(
   "docs/research/backlog.md"
   "docs/research/2026-09-project-operating-system-research.md"
   "docs/research/2026-10-24-update-project-logic.md"
-  "docs/research/2026-11-29-project-starter-refresh.md"
+  "docs/research/2026-11-29-update-repo.md"
   "docs/research/2026-09-luna-operating-system-ecosystems.md"
   "docs/research/2026-09-luna-operating-system-governance.md"
   "docs/research/2026-09-luna-operating-system-operations.md"

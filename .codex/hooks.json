@@ -8,7 +8,7 @@
             "type": "command",
             "command": "bash -c 'repo_root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; if [ -x \"$repo_root/scripts/agent-session-start.sh\" ]; then exec \"$repo_root/scripts/agent-session-start.sh\" codex; fi; exit 0'",
             "commandWindows": "cmd /c for /f \"delims=\" %i in ('git rev-parse --show-toplevel') do if exist \"%i\\scripts\\agent-session-start.sh\" bash \"%i\\scripts\\agent-session-start.sh\" codex",
-            "timeout": 30,
+            "timeout": 60,
             "statusMessage": "Preparing project context",
             "additionalContextLimit": 500
           }

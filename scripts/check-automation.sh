@@ -39,8 +39,8 @@ for path, hooks in configs.items():
         ok = False
     for hook in starters:
         timeout = hook.get("timeout")
-        if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout < 30:
-            print(f"session-start hook timeout in {path} must be at least 30 seconds.", file=sys.stderr)
+        if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout < 60:
+            print(f"session-start hook timeout in {path} must be at least 60 seconds.", file=sys.stderr)
             ok = False
 sys.exit(0 if ok else 1)
 PY
@@ -241,7 +241,9 @@ private_key_kind='PRIVATE KEY'
 encrypted_key_kind='ENCRYPTED PRIVATE KEY'
 private_key_body='PRIVATE_KEY_BODY_SHOULD_NOT_SURVIVE'
 encrypted_key_body='ENCRYPTED_KEY_BODY_SHOULD_NOT_SURVIVE'
-task_payload="AWS $aws_session_key GitHub $github_pat Slack $slack_token API $api_key
+aws_secret='example-shell-secret-value'
+aws_session='example-shell-session-value'
+task_payload="AWS $aws_session_key GitHub $github_pat Slack $slack_token API $api_key AWS_SECRET_ACCESS_KEY=$aws_secret AWS_SESSION_TOKEN=$aws_session
 -----BEGIN $private_key_kind-----
 $private_key_body
 -----END $private_key_kind-----
@@ -265,7 +267,7 @@ if [[ "$(git -C "$project_fixture" config --local --get core.hooksPath)" != '.gi
   failures=$((failures + 1))
 fi
 for output_file in "$project_fixture/.agent-state/second-brain-checkpoint.md"; do
-  for secret in "$aws_session_key" "$github_pat" "$slack_token" "$api_key" "$private_key_body" "$encrypted_key_body"; do
+  for secret in "$aws_session_key" "$github_pat" "$slack_token" "$api_key" "$private_key_body" "$encrypted_key_body" "$aws_secret" "$aws_session"; do
     if grep -qF "$secret" "$output_file"; then
       printf 'CLI start snapshot redaction failed for a supported credential pattern.\n' >&2
       failures=$((failures + 1))
@@ -273,7 +275,7 @@ for output_file in "$project_fixture/.agent-state/second-brain-checkpoint.md"; d
     fi
   done
 done
-for secret in "$aws_session_key" "$github_pat" "$slack_token" "$api_key" "$private_key_body" "$encrypted_key_body"; do
+for secret in "$aws_session_key" "$github_pat" "$slack_token" "$api_key" "$private_key_body" "$encrypted_key_body" "$aws_secret" "$aws_session"; do
   if grep -qF "$secret" <<<"$start_output"; then
     printf 'CLI start JSON redaction failed for a supported credential pattern.\n' >&2
     failures=$((failures + 1))
@@ -542,6 +544,18 @@ failed_install_output="$(
 )"
 if ! grep -qF '"hooks":"available-but-not-installed"' <<<"$failed_install_output"; then
   printf 'CLI start did not report a failed hook installation clearly.\n' >&2
+  failures=$((failures + 1))
+fi
+
+mkdir -p "$fixture_dir/caller/docs"
+printf '# Caller repository\n\nforeign-content\n' > "$fixture_dir/caller/docs/project-brief.md"
+(
+  cd "$fixture_dir/caller"
+  "$project_fixture/scripts/project" compact cwd-check 'Caller cwd isolation' >/dev/null
+)
+compact_file="$(find "$project_fixture/docs/compactions" -maxdepth 1 -type f -name '*-cwd-check.md' -print -quit)"
+if [[ -z "$compact_file" ]] || ! grep -qF 'Fixture project identity.' "$compact_file" || grep -qF 'foreign-content' "$compact_file"; then
+  printf 'compaction snapshot read content from the caller working directory.\n' >&2
   failures=$((failures + 1))
 fi
 

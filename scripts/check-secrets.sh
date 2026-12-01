@@ -17,12 +17,10 @@ credential_patterns=(
   'sk-proj-[A-Za-z0-9_-]{20,}'
 )
 
-# Reviewed allowlist of gitignored paths (downloaded binaries or the Hermes
-# reference checkout) that are skipped. A listed path is skipped only when Git
-# confirms it is ignored and untracked. `safe-name:` entries suppress only a
+# Reviewed allowlist of gitignored paths (downloaded binaries) that are skipped.
+# A listed path is skipped only when Git confirms it is ignored and untracked. `safe-name:` entries suppress only a
 # sensitive-filename warning; the file contents remain part of the scan.
 allowlist_file=".agentic/secret-scan-ignore"
-resource_checkout="resources/hermes-agent"
 allowlist_globs=()
 safe_name_paths=()
 skip_tree_paths=()
@@ -73,7 +71,7 @@ is_in_verified_skip_tree() {
 
 is_allowlisted() {
   local candidate="$1" glob
-  if (( ${#allowlist_globs[@]} == 0 )) || [[ "$candidate" == "$resource_checkout" ]]; then
+  if (( ${#allowlist_globs[@]} == 0 )); then
     return 1
   fi
   for glob in "${allowlist_globs[@]}"; do
@@ -85,25 +83,8 @@ is_allowlisted() {
   return 1
 }
 
-# The ignored Hermes checkout is a nested Git repository, so the filename scan
-# below must prune it explicitly. Skip it only when it is a real directory, the
-# allowlist matches, and the parent repository confirms it is ignored and untracked.
-skip_resource_checkout=false
-if [[ -d "$resource_checkout" && ! -L "$resource_checkout" ]] && \
-   is_allowlisted "$resource_checkout/"; then
-  if ! git rev-parse --show-toplevel >/dev/null 2>&1 || \
-     ! git check-ignore --no-index -q -- "$resource_checkout" || \
-     git ls-files --error-unmatch -- "$resource_checkout" >/dev/null 2>&1; then
-    printf 'secret scan allowlist violation: %s matches %s but is tracked or not gitignored; allowlisted paths must be gitignored.\n' "$resource_checkout" "$allowlist_file" >&2
-    failures=$((failures + 1))
-  else
-    skip_resource_checkout=true
-  fi
-fi
-
 find_sensitive_names() {
   local prune_args=( -path './.git' -prune -o -path './.agent-state' -prune -o ) skip_tree
-  [[ "$skip_resource_checkout" != true ]] || prune_args+=( -path "./$resource_checkout" -prune -o )
   if (( ${#verified_skip_trees[@]} > 0 )); then
     for skip_tree in "${verified_skip_trees[@]}"; do
       prune_args+=( -path "./$skip_tree" -prune -o )
@@ -157,7 +138,6 @@ is_verified_allowlisted_file() {
 
 find_scan_files() {
   local prune_args=( -path './.git' -prune -o -path './.agent-state' -prune -o ) skip_tree
-  [[ "$skip_resource_checkout" != true ]] || prune_args+=( -path "./$resource_checkout" -prune -o )
   if (( ${#verified_skip_trees[@]} > 0 )); then
     for skip_tree in "${verified_skip_trees[@]}"; do
       prune_args+=( -path "./$skip_tree" -prune -o )
@@ -233,8 +213,8 @@ fi
 
 if (( ${#scan_files[@]} > 0 )); then
   for file in "${scan_files[@]}"; do
-    if { [[ -L "$file" ]] && readlink "$file" | grep -aE "$combined_pattern" >/dev/null 2>&1; } || \
-       { [[ ! -L "$file" ]] && grep -aE "$combined_pattern" "$file" >/dev/null 2>&1; }; then
+    if { [[ -L "$file" ]] && readlink -- "$file" | grep -aE -e "$combined_pattern" >/dev/null 2>&1; } || \
+       { [[ ! -L "$file" ]] && grep -aE -e "$combined_pattern" -- "$file" >/dev/null 2>&1; }; then
       printf 'possible credential material matched in %s.\n' "$file" >&2
       failures=$((failures + 1))
     fi

@@ -8,14 +8,12 @@ If the older checkout shares this repository's Git history, update it by fast-fo
 
 ```bash
 git status --short
-git pull --ff-only origin main
+git pull --ff-only origin develop
 ./scripts/project check
 ./scripts/project release-check
 ```
 
 This keeps the intermediate script, manifest, scanner, and fixture changes together. Do not transplant only the latest working-tree diff onto an older layout. If the target branch has local commits or the history is unrelated, stop before merging and use the catch-up workflow to map and preserve its changes.
-
-The current branch can be pulled from a checkout created before the Hermes-specific scanner exception. That exception is conditional: it applies only when the reviewed path exists as an ignored, untracked directory. The starter does not require a Hermes checkout, CLI, plugin, or service; the checks also run when `resources/hermes-agent/` is absent.
 
 ## Catch up first
 

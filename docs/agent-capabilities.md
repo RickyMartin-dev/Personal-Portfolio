@@ -20,7 +20,7 @@ The repository provides `start`, `catchup`, `recall`, `check`, `release-check`, 
 
 `start` and session orientation are local shell operations. They create or refresh ignored `.agent-state/` context and may set this checkout's local `core.hooksPath` to `.githooks` only when no configured or active hooks would be replaced. Catch-up is read-only. History recall searches bounded Git subjects and canonical Markdown in this repository; it excludes ignored `resources/`, local state, and external services.
 
-The compatibility and project-logic reviews use official sources when invoked and place sanitized reports in `docs/research/`. The weekly GitHub Actions workflow only runs deterministic local suggestions and publishes them to its job summary; it does not start an AI agent or call AWS. The report `2026-11-29-project-starter-refresh.md` records the checked provider docs and client versions for this integration.
+The compatibility and project-logic reviews use official sources when invoked and place sanitized reports in `docs/research/`. The weekly GitHub Actions workflow only runs deterministic local suggestions and publishes them to its job summary; it does not start an AI agent or call AWS. The report `2026-11-29-update-repo.md` records the checked provider docs and client versions for this integration.
 
 ## Cost and boundaries
 

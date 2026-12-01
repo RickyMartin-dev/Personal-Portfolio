@@ -4,7 +4,7 @@
     "sessionStart": [
       {
         "command": "bash scripts/agent-session-start.sh cursor",
-        "timeout": 30
+        "timeout": 60
       }
     ],
     "postToolUse": [
