@@ -24,7 +24,6 @@ from typing import Any
 from secret_redaction import safe_text
 
 
-MAX_SNAPSHOT_CHARS = 64_000
 MAX_HOOK_INPUT_BYTES = 1_000_000
 CHECKPOINT_RELATIVE_PATH = pathlib.Path(".agent-state/second-brain-checkpoint.md")
 

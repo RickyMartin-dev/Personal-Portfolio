@@ -191,6 +191,15 @@ if [[ "$separated_output" == *"$api_key"* || "$separated_output" == *"$github_pa
   printf 'snapshot text sanitizer missed a credential after a separator.\n' >&2
   exit 1
 fi
+oversized_vault="$TEMP_DIR/oversized-brain"
+oversized_summary="$(head -c 70000 /dev/zero | tr '\0' 'z')"
+python3 "$helper" --archive-root "$oversized_vault" --project-dir "$project" --agent codex --kind task --summary "$oversized_summary" >/dev/null
+oversized_note="$(find "$oversized_vault/raw/project-snapshots" -type f -name '*.md' | head -n 1)"
+if [[ -z "$oversized_note" ]] || (( $(wc -c < "$oversized_note") > 70000 )) || \
+   ! grep -qF 'Snapshot truncated at 64,000 characters.' "$oversized_note"; then
+  printf 'snapshot archive did not bound an oversized summary.\n' >&2
+  exit 1
+fi
 grep -R -qF '[REDACTED-AWS-KEY]' "$vault/raw/project-snapshots"
 grep -R -qF '[REDACTED-AWS-SESSION-KEY]' "$vault/raw/project-snapshots"
 grep -R -qF '[REDACTED-SLACK-TOKEN]' "$vault/raw/project-snapshots"
