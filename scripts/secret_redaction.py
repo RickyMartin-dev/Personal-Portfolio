@@ -18,17 +18,16 @@ SECRET_PATTERNS = (
         ),
         "[REDACTED-PRIVATE-KEY]",
     ),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED-AWS-KEY]"),
-    (re.compile(r"\bASIA[0-9A-Z]{16}\b"), "[REDACTED-AWS-SESSION-KEY]"),
-    (re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b"), "[REDACTED-GITHUB-TOKEN]"),
-    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "[REDACTED-GITHUB-TOKEN]"),
-    (re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}\b"), "[REDACTED-SLACK-TOKEN]"),
-    (re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"), "[REDACTED-API-KEY]"),
+    (re.compile(r"(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}"), "[REDACTED-AWS-KEY]"),
+    (re.compile(r"(?<![A-Za-z0-9])ASIA[0-9A-Z]{16}"), "[REDACTED-AWS-SESSION-KEY]"),
+    (re.compile(r"(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
+    (re.compile(r"(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]{20,}"), "[REDACTED-GITHUB-TOKEN]"),
+    (re.compile(r"(?<![A-Za-z0-9])xox[baprs]-[A-Za-z0-9-]{20,}"), "[REDACTED-SLACK-TOKEN]"),
+    (re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (
         re.compile(
-            r'''(?i)(?P<prefix>["']?[A-Z0-9_.-]*(?:PASSWORD|PASSWD|SECRET|TOKEN|'''
-            r'''API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY)[A-Z0-9_.-]*'''
-            r'''["']?\s*[:=]\s*["']?)(?P<value>[^\s,"'`}\]]+)'''
+            r'''(?i)(?<![A-Z0-9_.-])(?P<prefix>["']?[A-Z0-9_.-]{1,160}["']?'''
+            r'''\s*[:=]\s*["']?)(?P<value>[^\s,"'`}\]]+)'''
         ),
         "assignment",
     ),
@@ -37,10 +36,19 @@ SECRET_PATTERNS = (
 
 
 def safe_text(value: Any) -> str:
-    text = str(value or "").replace("\x00", "")
+    text = str(value or "")
+    text = re.sub(r"\x1b\][^\x07]*(?:\x07|\x1b\\)", "", text)
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", text)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
     for pattern, replacement in SECRET_PATTERNS:
         if replacement == "assignment":
-            text = pattern.sub(lambda match: f"{match.group('prefix')}[REDACTED]", text)
+            def redact_assignment(match: re.Match[str]) -> str:
+                key = re.split(r"[:=]", match.group("prefix"), maxsplit=1)[0].strip().strip("\"'")
+                if re.search(r"(?i)(?:PASSWORD|PASSWD|SECRET|TOKEN|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY)", key):
+                    return f"{match.group('prefix')}[REDACTED]"
+                return match.group(0)
+
+            text = pattern.sub(redact_assignment, text)
         else:
             text = pattern.sub(replacement, text)
     if len(text) > MAX_SNAPSHOT_CHARS:

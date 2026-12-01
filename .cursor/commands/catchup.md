@@ -1,0 +1,1 @@
+Read `AGENTS.md` and follow `prompts/catchup.md` as the canonical project catch-up and existing-repository onboarding workflow. Use `./scripts/project catchup --target <path> --json` for a read-only inventory; preserve current project instructions, worktree changes, harness settings, hooks, and CI.

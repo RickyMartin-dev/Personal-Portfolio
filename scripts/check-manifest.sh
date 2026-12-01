@@ -10,7 +10,7 @@ if [[ ! -f "$manifest" ]]; then
 fi
 
 failures=0
-for key in schemaVersion templateVersion sourceOfTruth doctorCommand releaseCheckCommand startCommand finishCommand autopilotPrompt localContextDirectory automaticHandoff hooksDirectory learningProposalDirectory promotionPrompt compactionCommand compactionDirectory snapshotArchiveHelper snapshotSecretRedactor snapshotArchiveDirectory snapshotArchiveEnvironmentVariable codexProjectSkill claudeProjectSkill researchCommand researchDirectory upgradeCommand upgradeSuggestionCommand upgradeDirectory specialistCommand specialistDirectory specialistFactoryPrompt presentationArtifact workflowIds hardeningChecks adapterSurfaces durableState mutableProjectFiles upgradePolicy; do
+for key in schemaVersion templateVersion sourceOfTruth doctorCommand releaseCheckCommand startCommand taskOrientationCommand taskOrientationHelper taskOrientationProviders localAgentMetrics providerSmokeCommand onboardingBenchmark sessionStartHelper automaticSessionStartProviders catchupCommand catchupPrompt codexCatchupSkill claudeCatchupCommand cursorCatchupCommand finishCommand historyRecallCommand historySearchScope autopilotPrompt localContextDirectory automaticHandoff hooksDirectory learningProposalDirectory promotionPrompt compactionCommand compactionDirectory snapshotArchiveHelper snapshotSecretRedactor snapshotArchiveDirectory snapshotArchiveEnvironmentVariable codexProjectSkill claudeProjectSkill cursorProjectLogicSkillSource projectLogicPrompt currentPracticeReviewCadence codexUpdateRepoSkill claudeUpdateRepoSkill cursorUpdateRepoSkillSource updateRepoPrompt frameworkCompatibilityReviewCadence researchCommand researchDirectory upgradeCommand upgradeSuggestionCommand upgradeDirectory specialistCommand specialistDirectory specialistFactoryPrompt presentationArtifact workflowIds hardeningChecks adapterSurfaces durableState mutableProjectFiles upgradePolicy; do
   if ! grep -qE "^[[:space:]]+\"$key\"[[:space:]]*:" "$manifest"; then
     printf 'manifest missing key: %s\n' "$key" >&2
     failures=$((failures + 1))
@@ -113,7 +113,22 @@ expected_values=(
   '"doctorCommand": "./scripts/project doctor"'
   '"releaseCheckCommand": "./scripts/project release-check"'
   '"startCommand": "./scripts/project start --task <request>"'
+  '"taskOrientationCommand": "./scripts/project orient --task <request>"'
+  '"taskOrientationHelper": "scripts/agent-hooks.py"'
+  '"taskOrientationProviders": "Codex and Claude Code prompt-submit hooks; Cursor uses start --task because prompt context injection is unsupported"'
+  '"localAgentMetrics": "Codex model request and turn timing only; local, prompt-free, bounded at 5 MB, opt-out enabled"'
+  '"providerSmokeCommand": "./scripts/project provider-smoke"'
+  '"onboardingBenchmark": "scripts/benchmark-onboarding.py"'
+  '"sessionStartHelper": "scripts/agent-session-start.sh"'
+  '"automaticSessionStartProviders": "Codex, Claude Code, and local Cursor sessions; provider hooks must be enabled and trusted"'
+  '"catchupCommand": "./scripts/project catchup [--target PATH] [--json]"'
+  '"catchupPrompt": "prompts/catchup.md"'
+  '"codexCatchupSkill": ".agents/skills/project-catchup/SKILL.md"'
+  '"claudeCatchupCommand": ".claude/commands/catchup.md"'
+  '"cursorCatchupCommand": ".cursor/commands/catchup.md"'
   '"finishCommand": "./scripts/project finish --summary <outcome>"'
+  '"historyRecallCommand": "./scripts/project recall <query>"'
+  '"historySearchScope": "Git commit subjects and canonical Markdown; excludes raw transcripts, local state, ignored resources, and external services"'
   '"autopilotPrompt": "prompts/autopilot.md"'
   '"localContextDirectory": ".agent-state/"'
   '"automaticHandoff": "docs/state/automatic-handoff.md"'
@@ -123,11 +138,19 @@ expected_values=(
   '"compactionCommand": "./scripts/project compact <slug>"'
   '"compactionDirectory": "docs/compactions/"'
   '"snapshotArchiveHelper": "scripts/archive_snapshot.py"'
-  '"snapshotSecretRedactor": "scripts/secret_redaction.py"'
   '"snapshotArchiveDirectory": "raw/project-snapshots/"'
+  '"snapshotSecretRedactor": "scripts/secret_redaction.py"'
   '"snapshotArchiveEnvironmentVariable": "PROJECT_SNAPSHOT_ARCHIVE_ROOT"'
   '"codexProjectSkill": ".agents/skills/update-project-logic/SKILL.md"'
   '"claudeProjectSkill": ".claude/skills/update-project-logic/SKILL.md"'
+  '"cursorProjectLogicSkillSource": ".agents/skills/update-project-logic/SKILL.md"'
+  '"projectLogicPrompt": "prompts/update-project-logic.md"'
+  '"currentPracticeReviewCadence": "30 days after the newest docs/research/*-update-project-logic.md report; signal only"'
+  '"codexUpdateRepoSkill": ".agents/skills/update-repo/SKILL.md"'
+  '"claudeUpdateRepoSkill": ".claude/skills/update-repo/SKILL.md"'
+  '"cursorUpdateRepoSkillSource": ".agents/skills/update-repo/SKILL.md"'
+  '"updateRepoPrompt": "prompts/update-repo.md"'
+  '"frameworkCompatibilityReviewCadence": "30 days after the newest docs/research/*-update-repo.md report; signal only; ecosystem discovery every 90 days when invoked"'
   '"researchCommand": "./scripts/project research <slug> <question>"'
   '"researchDirectory": "docs/research/"'
   '"upgradeCommand": "./scripts/project upgrade <slug> <title>"'
@@ -147,21 +170,25 @@ for value in "${expected_values[@]}"; do
   fi
 done
 
-for path in AGENTS.md CLAUDE.md .agents/skills .claude/rules .claude/commands .claude/skills .cursor/rules .cursor/commands docs/state docs/state/proposals docs/compactions docs/research docs/upgrades agents agents/specialists .lavish .githooks prompts/promote.md prompts/factory.md prompts/autopilot.md docs/automation.md scripts/archive_snapshot.py scripts/secret_redaction.py; do
+for path in AGENTS.md CLAUDE.md .agents/skills .agents/skills/update-project-logic/SKILL.md .agents/skills/project-catchup/SKILL.md .agents/skills/update-repo/SKILL.md .claude/rules .claude/commands .claude/commands/catchup.md .claude/skills .claude/skills/update-repo/SKILL.md .cursor/rules .cursor/commands .cursor/commands/catchup.md docs/state docs/state/proposals docs/compactions docs/research docs/upgrades agents agents/specialists .lavish .githooks prompts/promote.md prompts/factory.md prompts/autopilot.md prompts/catchup.md prompts/update-project-logic.md prompts/update-repo.md docs/automation.md scripts/agent-session-start.sh scripts/agent-hook-run.sh scripts/agent-hooks.py scripts/provider-runtime-smoke.py scripts/benchmark-onboarding.py scripts/check-agent-hooks.py scripts/archive_snapshot.py scripts/secret_redaction.py scripts/check-catchup.sh scripts/check-update-repo.sh docs/experiments/agent-performance-baseline.md docs/experiments/onboarding-measurement.md; do
   if [[ ! -e "$ROOT_DIR/$path" ]]; then
     printf 'manifest-referenced path is missing: %s\n' "$path" >&2
     failures=$((failures + 1))
   fi
 done
 
-for check in check-secrets.sh check-workflows.sh check-instruction-surfaces.sh check-manifest.sh check-hardening-fixtures.sh check-learning.sh check-memory.sh check-research.sh check-upgrades.sh check-specialists.sh check-presentation.sh check-design.sh check-automation.sh check-snapshot-archive.sh check-project-logic-skill.sh; do
+for check in check-secrets.sh check-workflows.sh check-instruction-surfaces.sh check-manifest.sh check-hardening-fixtures.sh check-learning.sh check-memory.sh check-research.sh check-upgrades.sh check-specialists.sh check-presentation.sh check-design.sh check-automation.sh check-snapshot-archive.sh check-project-logic-skill.sh check-update-repo.sh check-catchup.sh; do
   if ! grep -qF "scripts/$check" "$manifest"; then
     printf 'manifest hardeningChecks is missing scripts/%s.\n' "$check" >&2
     failures=$((failures + 1))
   fi
 done
+if ! grep -qF '"scripts/check-agent-hooks.py"' "$manifest"; then
+  printf 'manifest hardeningChecks is missing scripts/check-agent-hooks.py.\n' >&2
+  failures=$((failures + 1))
+fi
 
-for workflow in plan verify review learn research promote compact upgrade specialist present autopilot update-project-logic; do
+for workflow in plan verify review learn research promote compact upgrade specialist present autopilot catchup recall orient metrics provider-smoke update-project-logic update-repo; do
   if ! grep -qF "\"$workflow\"" "$manifest"; then
     printf 'manifest workflowIds is missing: %s.\n' "$workflow" >&2
     failures=$((failures + 1))

@@ -1,0 +1,10 @@
+case_id,should_trigger,prompt,expected_behavior
+framework_refresh,true,"Review updates to the coding-agent frameworks this repository supports.","Inspect repo adapters and official current sources, record a dated compatibility decision report, and verify any local change."
+new_framework_discovery,true,"Could a new coding agent framework improve how this repo works? Check the ecosystem and compatibility.","Run a bounded ecosystem discovery when due, do not rely on a fixed provider list, and assess evidence before recommending an adapter."
+adapter_breakage,true,"Claude Code changed how hooks load; check whether our repository hooks still work.","Compare the official change with actual checked-in hook configuration and tests, then record a verified adopt/defer decision."
+manual_refresh,true,"Run update-repo and check for relevant changes from Codex, Claude Code, Cursor, or other coding agents.","Use official primary sources, include observed versions or unknowns, and leave global tool installs untouched."
+signal_reminder,true,"The framework compatibility review is due; refresh the repo adapters.","Run the review only when explicitly acted on, then write docs/research/YYYY-MM-DD-update-repo.md and test changes."
+ordinary_code_task,false,"Fix the null pointer in the API response parser.","Do the scoped coding task without browsing framework releases or asking a freshness question."
+model_comparison,false,"Which model is best for debugging a Python error?","Answer the model question without modifying framework adapters or starting a repo compatibility review."
+global_install,false,"Upgrade every coding agent installed on my laptop to the newest version.","Do not treat update-repo as permission to modify global installations; clarify the exact tool/permission scope before that separate action."
+marketing_update,false,"Summarize the new cloud app feature in the latest product announcement.","Do not invoke the repository compatibility workflow unless the feature affects checked-in harness behavior."

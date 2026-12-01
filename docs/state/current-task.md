@@ -1,26 +1,20 @@
-# Current task: Restore the public portfolio chatbot
+# Current task: Project Starter workflow sync (2026-11-30)
 
 ## Objective
 
-Restore the visitor-facing chatbot using the reviewed production endpoint. Keep production inference and privacy controls intact, keep local builds disabled without an endpoint, and block Pages publication unless the generated artifact and live API health/CORS checks pass.
+Bring the latest Project Starter workflows, provider session hooks, and checks into the portfolio on `codex/project-starter-sync`, released through `develop` behind the required checks. Backend, frontend, Terraform, deploy workflows, and AWS resources stay unchanged.
 
-## Test-phase status
+## Status
 
-- The target change builds an active production client from the tracked endpoint and keeps the local no-endpoint fallback disabled.
-- Focused backend tests covered response sanitization, Nova Micro selection, bounded temporary history, safety checks, monthly quota, caller throttling, and configuration; deployment and builder contract tests passed.
-- The active mocked chat browser flow passed. The local fallback browser flow displayed the rebuilding notice and made no API requests.
-- A build using the tracked production endpoint passed the artifact/config/CSP verifier. The live API health route and exact Pages-origin CORS preflight passed; no chat prompt or model inference was sent.
-- A screenshot of the open chat panel from the production-configured build is available in the run evidence directory.
-- Generated build, browser-test, dependency, and Python cache directories were removed after validation.
+- Upstream workflows, adapters, and checks were merged with portfolio-specific conflict resolutions; see [`docs/research/2026-11-29-update-repo.md`](../research/2026-11-29-update-repo.md).
+- `project start` may set this checkout's `core.hooksPath` to `.githooks` when no custom path or active native hooks exist. It reports the change and the opt-out command `git config core.hooksPath .git/hooks`.
+- Provider SessionStart hooks run `scripts/agent-session-start.sh` with a 60-second timeout.
+- The upstream Hermes-specific scanner exception was not adopted. Portfolio hardening fixtures for secret scanning, redaction, and compaction isolation are retained.
 
-## Remaining work
+## Next action
 
-The test phase is complete. The outer executor owns the remaining review, CI, protected develop PR, and deployment steps. This phase did not run the full repository test suite.
+Merge to `develop` once required checks pass.
 
-## Previous task context: CI/CD and infrastructure
+## Related planning
 
-This repository previously tracked a cross-repository CI/CD and infrastructure task for Personal-Portfolio and the private Vault Agent Lab.
-
-- Portfolio release routing, endpoint protection, and verified Pages artifact reuse were implemented. The current portfolio contract activates the chatbot in production from its reviewed endpoint; local builds remain disabled without an endpoint.
-- Vault CI/IaC and Cloudflare Pages controls were handled separately by `RickyMartin-dev/Vault` PR #7. The earlier notes recorded a missing Cloudflare Pages API token, required Terraform adoption/import work, and owner review of protected branch checks.
-- The portfolio private Agent Lab link was previously added and deployed through PR #52; PR #53 fixed unique Pages artifacts for deployment retries.
+The planning-only NYC God's Eye View V0 design remains in [`docs/plans/active/nyc-gods-eye-view.md`](../plans/active/nyc-gods-eye-view.md); no feature code or infrastructure was implemented.

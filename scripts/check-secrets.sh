@@ -6,18 +6,6 @@ cd "$ROOT_DIR"
 
 failures=0
 
-if find . -type f ! -path './.git/*' ! -path './backend/.venv/*' ! -path './.venv/*' ! -path './.terraform/*' ! -path '*/.terraform/*' ! -path '*/__pycache__/*' ! -name 'check-secrets.sh' ! -name 'secret_redaction.py' ! -name 'secret-scan-ignore' ! -name '.env.example' \( \
-  -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.key' -o \
-  -iname '*credentials*' -o -iname '*secret*' \
-\) -print -quit | grep -q .; then
-  printf 'sensitive-looking file found; remove it or add a reviewed safe example: ' >&2
-  find . -type f ! -path './.git/*' ! -path './backend/.venv/*' ! -path './.venv/*' ! -path './.terraform/*' ! -path '*/.terraform/*' ! -path '*/__pycache__/*' ! -name 'check-secrets.sh' ! -name 'secret_redaction.py' ! -name 'secret-scan-ignore' ! -name '.env.example' \( \
-    -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.key' -o \
-    -iname '*credentials*' -o -iname '*secret*' \
-  \) -print >&2
-  failures=$((failures + 1))
-fi
-
 credential_patterns=(
   'BEGIN (RSA|OPENSSH|EC|PGP) PRIVATE KEY|BEGIN (ENCRYPTED )?PRIVATE KEY'
   'AKIA[0-9A-Z]{16}'
@@ -30,17 +18,56 @@ credential_patterns=(
 )
 
 # Reviewed allowlist of gitignored paths (downloaded binaries) that are skipped.
-# A listed path is skipped only when git confirms it is ignored and untracked.
+# A listed path is skipped only when Git confirms it is ignored and untracked. `safe-name:` entries suppress only a
+# sensitive-filename warning; the file contents remain part of the scan.
 allowlist_file=".agentic/secret-scan-ignore"
 allowlist_globs=()
+safe_name_paths=()
+skip_tree_paths=()
 if [[ -f "$allowlist_file" ]]; then
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%%#*}"
     line="${line#"${line%%[![:space:]]*}"}"
     line="${line%"${line##*[![:space:]]}"}"
-    [[ -n "$line" ]] && allowlist_globs+=("$line")
+    if [[ "$line" == safe-name:* ]]; then
+      safe_path="${line#safe-name:}"
+      safe_path="${safe_path#./}"
+      [[ -n "$safe_path" ]] && safe_name_paths+=("$safe_path")
+    elif [[ "$line" == skip-tree:* ]]; then
+      safe_path="${line#skip-tree:}"
+      safe_path="${safe_path#./}"
+      [[ -n "$safe_path" ]] && skip_tree_paths+=("$safe_path")
+    elif [[ -n "$line" ]]; then
+      allowlist_globs+=("$line")
+    fi
   done < "$allowlist_file"
 fi
+
+verified_skip_trees=()
+if (( ${#skip_tree_paths[@]} > 0 )); then
+  for skip_tree in "${skip_tree_paths[@]}"; do
+    [[ -d "$skip_tree" && ! -L "$skip_tree" ]] || continue
+    if git rev-parse --show-toplevel >/dev/null 2>&1 && \
+       git check-ignore -q -- "$skip_tree" && \
+       [[ -z "$(git ls-files --cached -- "$skip_tree")" ]]; then
+      verified_skip_trees+=("$skip_tree")
+    else
+      printf 'secret scan skip-tree violation: %s must be an ignored, untracked directory.\n' "$skip_tree" >&2
+      failures=$((failures + 1))
+    fi
+  done
+fi
+
+is_in_verified_skip_tree() {
+  local candidate="${1#./}" skip_tree
+  (( ${#verified_skip_trees[@]} > 0 )) || return 1
+  for skip_tree in "${verified_skip_trees[@]}"; do
+    if [[ "$candidate" == "$skip_tree" || "$candidate" == "$skip_tree"/* ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
 
 is_allowlisted() {
   local candidate="$1" glob
@@ -56,62 +83,143 @@ is_allowlisted() {
   return 1
 }
 
-scan_files=()
-if [[ -d .git ]]; then
-  while IFS= read -r -d '' file; do
-    case "$file" in
-      .git/*|node_modules/*|*/node_modules/*|.terraform/*|*/.terraform/*|.venv/*|*/.venv/*|dist/*|*/dist/*|build/*|coverage/*)
-        continue
-        ;;
-      *)
-        if [[ -L "$file" ]]; then
-          printf 'secret scan refuses symlinked source: %s\n' "$file" >&2
-          failures=$((failures + 1))
-          continue
-        fi
-        if is_allowlisted "$file"; then
-          if git check-ignore -q -- "$file"; then
-            continue
-          fi
-          printf 'secret scan allowlist violation: %s matches %s but is tracked or not gitignored; allowlisted paths must be gitignored.\n' "$file" "$allowlist_file" >&2
-          failures=$((failures + 1))
-        fi
-        scan_files+=("$file")
-        ;;
-    esac
-  done < <(
-    git ls-files --cached -z
-    git ls-files --others --exclude-standard -z
-    git ls-files --others --ignored --exclude-standard -z
-  )
-else
-  while IFS= read -r -d '' file; do
-    relative_file="${file#./}"
-    case "$relative_file" in
-      .git/*|node_modules/*|*/node_modules/*|.terraform/*|*/.terraform/*|.venv/*|*/.venv/*|dist/*|*/dist/*|build/*|coverage/*)
-        continue
-        ;;
-      *)
-        if [[ -L "$relative_file" ]]; then
-          printf 'secret scan refuses symlinked source: %s\n' "$relative_file" >&2
-          failures=$((failures + 1))
-        else
-          scan_files+=("$relative_file")
-        fi
-        ;;
-    esac
-  done < <(find . \( -type f -o -type l \) ! -path './.git/*' -print0)
-fi
+find_sensitive_names() {
+  local prune_args=( -path './.git' -prune -o -path './.agent-state' -prune -o ) skip_tree
+  if (( ${#verified_skip_trees[@]} > 0 )); then
+    for skip_tree in "${verified_skip_trees[@]}"; do
+      prune_args+=( -path "./$skip_tree" -prune -o )
+    done
+  fi
+  if (( ${#prune_args[@]} > 0 )); then
+    find . "${prune_args[@]}" \( -type f -o -type l \) ! -path './.git/*' ! -path './scripts/check-secrets.sh' ! -path './scripts/secret_redaction.py' ! -path './.agentic/secret-scan-ignore' \( \
+      -name '.env' -o \( -name '.env.*' ! -name '.env.example' \) -o -name '*.pem' -o -name '*.key' -o \
+      -iname '*credentials*' -o -iname '*secret*' \
+    \) "$@"
+  else
+    find . \( -type f -o -type l \) ! -path './.git/*' ! -path './scripts/check-secrets.sh' ! -path './scripts/secret_redaction.py' ! -path './.agentic/secret-scan-ignore' \( \
+      -name '.env' -o \( -name '.env.*' ! -name '.env.example' \) -o -name '*.pem' -o -name '*.key' -o \
+      -iname '*credentials*' -o -iname '*secret*' \
+    \) "$@"
+  fi
+}
 
-for pattern in "${credential_patterns[@]}"; do
-  for file in "${scan_files[@]}"; do
-    if grep -aE -- "$pattern" "$file" >/dev/null 2>&1; then
-      printf 'possible credential material matched in %s: %s\n' "$file" "$pattern" >&2
+is_verified_safe_name() {
+  local candidate="${1#./}" safe_path
+  (( ${#safe_name_paths[@]} > 0 )) || return 1
+  for safe_path in "${safe_name_paths[@]}"; do
+    if [[ "$candidate" == "$safe_path" ]]; then
+      if git rev-parse --show-toplevel >/dev/null 2>&1 && \
+         git check-ignore -q -- "$candidate" && \
+         ! git ls-files --cached --error-unmatch -- "$candidate" >/dev/null 2>&1; then
+        return 0
+      fi
+      printf 'secret scan safe-name violation: %s must be ignored and untracked before its filename can be exempted.\n' "$candidate" >&2
       failures=$((failures + 1))
-      break
+      return 1
     fi
   done
-done
+  return 1
+}
+
+is_verified_allowlisted_file() {
+  local candidate="${1#./}"
+  if ! is_allowlisted "$candidate"; then
+    return 1
+  fi
+  if git rev-parse --show-toplevel >/dev/null 2>&1 && \
+     git check-ignore -q -- "$candidate" && \
+     ! git ls-files --cached --error-unmatch -- "$candidate" >/dev/null 2>&1; then
+    return 0
+  fi
+  printf 'secret scan allowlist violation: %s matches %s but is tracked or not gitignored; allowlisted paths must be gitignored.\n' "$candidate" "$allowlist_file" >&2
+  failures=$((failures + 1))
+  return 1
+}
+
+find_scan_files() {
+  local prune_args=( -path './.git' -prune -o -path './.agent-state' -prune -o ) skip_tree
+  if (( ${#verified_skip_trees[@]} > 0 )); then
+    for skip_tree in "${verified_skip_trees[@]}"; do
+      prune_args+=( -path "./$skip_tree" -prune -o )
+    done
+  fi
+  if (( ${#prune_args[@]} > 0 )); then
+    find . "${prune_args[@]}" \( -type f -o -type l \) ! -path './.git/*' -print0
+  else
+    find . \( -type f -o -type l \) ! -path './.git/*' -print0
+  fi
+}
+
+	sensitive_names=()
+while IFS= read -r -d '' sensitive_file; do
+  if is_in_verified_skip_tree "$sensitive_file"; then
+    continue
+  fi
+  if is_verified_safe_name "$sensitive_file"; then
+    continue
+  fi
+  if is_verified_allowlisted_file "$sensitive_file"; then
+    continue
+  fi
+  sensitive_names+=("$sensitive_file")
+done < <(find_sensitive_names -print0)
+
+if (( ${#sensitive_names[@]} > 0 )); then
+  printf 'sensitive-looking file found; remove it or add a reviewed safe example: ' >&2
+  printf '%s\n' "${sensitive_names[@]}" >&2
+  failures=$((failures + 1))
+fi
+
+scan_files=()
+while IFS= read -r -d '' file; do
+  relative_file="${file#./}"
+  case "$relative_file" in
+    scripts/check-secrets.sh|.git/*|.agent-state/*|node_modules/*|dist/*|build/*|coverage/*)
+      continue
+      ;;
+    .codex/*)
+      # Scan committed Codex configuration because it is repository policy.
+      # Keep untracked and ignored local state private.
+      if ! git rev-parse --show-toplevel >/dev/null 2>&1 || \
+         ! git ls-files --cached --error-unmatch -- "$relative_file" >/dev/null 2>&1; then
+        continue
+      fi
+      scan_files+=("$relative_file")
+      ;;
+    *)
+      if is_in_verified_skip_tree "$relative_file"; then
+        continue
+      fi
+      if is_allowlisted "$relative_file"; then
+        if git check-ignore -q -- "$relative_file" && \
+           ! git ls-files --cached --error-unmatch -- "$relative_file" >/dev/null 2>&1; then
+          continue
+        fi
+        printf 'secret scan allowlist violation: %s matches %s but is tracked or not gitignored; allowlisted paths must be gitignored.\n' "$relative_file" "$allowlist_file" >&2
+        failures=$((failures + 1))
+      fi
+      scan_files+=("$relative_file")
+      ;;
+  esac
+done < <(find_scan_files)
+
+combined_pattern=''
+if (( ${#credential_patterns[@]} > 0 )); then
+  for pattern in "${credential_patterns[@]}"; do
+    [[ -z "$combined_pattern" ]] || combined_pattern+='|'
+    combined_pattern+="($pattern)"
+  done
+fi
+
+if (( ${#scan_files[@]} > 0 )); then
+  for file in "${scan_files[@]}"; do
+    if { [[ -L "$file" ]] && readlink -- "$file" | grep -aE -e "$combined_pattern" >/dev/null 2>&1; } || \
+       { [[ ! -L "$file" ]] && grep -aE -e "$combined_pattern" -- "$file" >/dev/null 2>&1; }; then
+      printf 'possible credential material matched in %s.\n' "$file" >&2
+      failures=$((failures + 1))
+    fi
+  done
+fi
 
 if (( failures > 0 )); then
   printf 'secret check failed with %s issue(s).\n' "$failures" >&2

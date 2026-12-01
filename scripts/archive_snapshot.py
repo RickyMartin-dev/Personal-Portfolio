@@ -17,12 +17,14 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any
 
 from secret_redaction import safe_text
 
 
+MAX_HOOK_INPUT_BYTES = 1_000_000
 CHECKPOINT_RELATIVE_PATH = pathlib.Path(".agent-state/second-brain-checkpoint.md")
 
 
@@ -71,17 +73,51 @@ def project_identity(project_dir: pathlib.Path) -> tuple[pathlib.Path, str, str]
 def repository_facts(project_dir: pathlib.Path) -> tuple[str, str, str]:
     branch = run_git(project_dir, "branch", "--show-current", default="not-a-git-checkout")
     commit = run_git(project_dir, "rev-parse", "--short", "HEAD", default="no-commit")
-    status = run_git(project_dir, "status", "--short", "--branch", default="not available")
+    status = run_git(
+        project_dir,
+        "-c", "core.fsmonitor=false", "--no-optional-locks",
+        "status", "--short", "--branch", default="not available",
+    )
     return branch, commit, status[:12_000]
 
 
+def reject_symlink_components(path: pathlib.Path) -> None:
+    """Reject symlinks in an output path before reading or writing through it."""
+    absolute = path.expanduser()
+    if not absolute.is_absolute():
+        absolute = pathlib.Path.cwd() / absolute
+    # macOS exposes temporary storage through conventional /tmp and /var
+    # symlinks. Normalize only those system aliases so checks still reject
+    # symlinks selected inside a project or archive path.
+    for alias in (pathlib.Path("/tmp"), pathlib.Path("/var")):
+        if alias.is_symlink() and (absolute == alias or alias in absolute.parents):
+            absolute = pathlib.Path(os.path.realpath(alias)) / absolute.relative_to(alias)
+    current = pathlib.Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            current = current.parent
+            continue
+        current = current / part
+        if current.is_symlink():
+            raise ArchiveError(f"Refusing symlinked archive path: {current}")
+
+
 def read_checkpoint(project_dir: pathlib.Path) -> str:
+    project_root = project_dir.expanduser().resolve()
     for relative_path in (CHECKPOINT_RELATIVE_PATH, pathlib.Path("docs/state/current-task.md")):
         try:
-            content = (project_dir / relative_path).read_text(encoding="utf-8").strip()
+            candidate = project_root / relative_path
+            reject_symlink_components(candidate)
+            resolved = candidate.resolve(strict=True)
+            resolved.relative_to(project_root)
+            if not resolved.is_file():
+                continue
+            content = resolved.read_text(encoding="utf-8").strip()
             if content:
                 return content
-        except OSError:
+        except (OSError, ValueError, ArchiveError):
             continue
     return ""
 
@@ -144,14 +180,20 @@ def make_snapshot(
 
 
 def write_new_snapshot(folder: pathlib.Path, filename: str, content: str, event_id: str) -> pathlib.Path:
+    reject_symlink_components(folder)
     folder.mkdir(parents=True, exist_ok=True)
+    reject_symlink_components(folder)
     if event_id:
         for existing in folder.glob(f"*-{event_id}.md"):
+            reject_symlink_components(existing)
+            if not existing.is_file():
+                raise ArchiveError(f"Refusing non-file project snapshot: {existing}")
             return existing
     candidate = folder / filename
     suffix = 1
     while True:
         try:
+            reject_symlink_components(candidate)
             with candidate.open("x", encoding="utf-8") as stream:
                 stream.write(content)
             return candidate
@@ -161,6 +203,7 @@ def write_new_snapshot(folder: pathlib.Path, filename: str, content: str, event_
 
 
 def insert_index_entry(index_path: pathlib.Path, relative_path: str, label: str, kind: str, date: str) -> None:
+    reject_symlink_components(index_path)
     if not index_path.exists():
         return
     current = index_path.read_text(encoding="utf-8")
@@ -182,14 +225,28 @@ def insert_index_entry(index_path: pathlib.Path, relative_path: str, label: str,
 
 
 def atomic_write(path: pathlib.Path, content: str) -> None:
+    reject_symlink_components(path.parent)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    temporary.write_text(content, encoding="utf-8")
-    os.replace(temporary, path)
+    reject_symlink_components(path)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    temporary = pathlib.Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def acquire_lock(lock_path: pathlib.Path) -> int:
+    reject_symlink_components(lock_path.parent)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
+    reject_symlink_components(lock_path)
     for attempt in range(31):
         try:
             descriptor = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -210,6 +267,10 @@ def acquire_lock(lock_path: pathlib.Path) -> int:
 
 
 def append_log_entry(log_path: pathlib.Path, snapshot_id: str, label: str, agent: str, kind: str, relative_path: str, date: str) -> None:
+    reject_symlink_components(log_path.parent)
+    reject_symlink_components(log_path)
+    if log_path.exists() and not log_path.is_file():
+        raise ArchiveError(f"Refusing non-file archive log: {log_path}")
     if not log_path.exists():
         if not log_path.parent.exists():
             return
@@ -237,7 +298,11 @@ def archive_once(
     summary: str,
     event_id: str = "",
 ) -> pathlib.Path:
-    archive_root = archive_root.expanduser().resolve()
+    archive_root = archive_root.expanduser()
+    reject_symlink_components(archive_root)
+    archive_root = archive_root.resolve()
+    if archive_root.exists() and not archive_root.is_dir():
+        raise ArchiveError(f"Refusing non-directory archive root: {archive_root}")
     project_root, label, project_slug = project_identity(project_dir)
     folder = archive_root / "raw" / "project-snapshots" / project_slug
     snapshot = make_snapshot(
@@ -250,6 +315,7 @@ def archive_once(
     )
     _, _, _, filename, content = snapshot
     lock_path = archive_root / ".snapshot-archive.lock"
+    reject_symlink_components(lock_path)
     lock_descriptor = acquire_lock(lock_path)
     try:
         target = write_new_snapshot(folder, filename, content, event_id)
@@ -285,9 +351,11 @@ def parse_args() -> argparse.Namespace:
 def write_failure_marker(project_dir: pathlib.Path, message: str) -> None:
     try:
         marker = project_dir / ".agent-state" / "second-brain-archive-warning.md"
+        reject_symlink_components(marker.parent)
         marker.parent.mkdir(parents=True, exist_ok=True)
+        reject_symlink_components(marker)
         atomic_write(marker, f"# Second-brain archive warning\n\n{message}\n")
-    except OSError:
+    except (OSError, ArchiveError):
         pass
 
 
@@ -297,10 +365,13 @@ def main() -> int:
     event_id = ""
     if args.hook_input:
         try:
-            decoded = json.load(sys.stdin)
+            payload = sys.stdin.buffer.read(MAX_HOOK_INPUT_BYTES + 1)
+            if len(payload) > MAX_HOOK_INPUT_BYTES:
+                raise ValueError("hook input exceeds the 1 MB limit")
+            decoded = json.loads(payload)
             if isinstance(decoded, dict):
                 hook_event = decoded
-        except (json.JSONDecodeError, OSError) as exc:
+        except (json.JSONDecodeError, UnicodeDecodeError, OSError, RecursionError, ValueError) as exc:
             print(f"snapshot archive warning: invalid hook input ({exc})", file=sys.stderr)
     if not args.archive_root:
         message = "PROJECT_SNAPSHOT_ARCHIVE_ROOT is unset and no --archive-root was supplied."
@@ -318,8 +389,12 @@ def main() -> int:
         kind = args.kind
         if args.snapshot_file:
             try:
-                summary = safe_text(pathlib.Path(args.snapshot_file).expanduser().read_text(encoding="utf-8"))
-            except OSError as exc:
+                snapshot_file = pathlib.Path(args.snapshot_file).expanduser()
+                reject_symlink_components(snapshot_file)
+                if not snapshot_file.is_file():
+                    raise OSError("snapshot path is not a regular file")
+                summary = safe_text(snapshot_file.read_text(encoding="utf-8"))
+            except (OSError, ArchiveError) as exc:
                 message = f"Could not read local snapshot: {exc}"
                 write_failure_marker(project_dir, message)
                 print(f"snapshot archive warning: {message}", file=sys.stderr)
@@ -343,8 +418,9 @@ def main() -> int:
             )
             marker = project_dir / ".agent-state" / "second-brain-archive-warning.md"
             try:
+                reject_symlink_components(marker)
                 marker.unlink()
-            except OSError:
+            except (OSError, ArchiveError):
                 pass
             print(f"snapshot archived: {target}")
             return 0

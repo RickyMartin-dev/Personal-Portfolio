@@ -1,12 +1,12 @@
 # Automatic handoff
 
-- Updated: 2026-11-18 17:13 EST
-- Snapshot: `docs/compactions/2026-11-18-153807-automatic-session.md`
+- Updated: 2026-11-30 12:00 EST
+- Snapshot: see [`current-task.md`](current-task.md)
 - Mode: machine-generated, repository-local
 
 ## Latest outcome
 
-See [`current-task.md`](current-task.md) for the active work, companion repository status, and next actions.
+Synced the latest Project Starter workflows, hooks, and checks on `codex/project-starter-sync` for review against `develop`. No backend, frontend, Terraform, or deploy workflow behavior changed. The About page work already merged in PR #70.
 
 ## Resume path
 

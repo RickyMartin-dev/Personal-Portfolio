@@ -2,6 +2,17 @@
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}/scripts/agent-session-start.sh\" claude",
+            "timeout": 60,
+            "statusMessage": "Refreshing project context"
+          }
+        ]
+      },
+      {
         "hooks": [
           {
             "type": "command",
@@ -33,6 +44,18 @@
             "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.claude/skills/impeccable/scripts/impeccable\" ] || sh \"${CLAUDE_PROJECT_DIR}/.claude/skills/impeccable/scripts/impeccable\" hook",
             "timeout": 30,
             "statusMessage": "Design deep pass"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR}/scripts/agent-hook-run.sh\" claude prompt",
+            "timeout": 8,
+            "statusMessage": "Loading task-specific project context"
           }
         ]
       }

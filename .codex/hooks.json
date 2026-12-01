@@ -1,5 +1,20 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'repo_root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; if [ -x \"$repo_root/scripts/agent-session-start.sh\" ]; then exec \"$repo_root/scripts/agent-session-start.sh\" codex; fi; exit 0'",
+            "commandWindows": "cmd /c for /f \"delims=\" %i in ('git rev-parse --show-toplevel') do if exist \"%i\\scripts\\agent-session-start.sh\" bash \"%i\\scripts\\agent-session-start.sh\" codex",
+            "timeout": 60,
+            "statusMessage": "Preparing project context",
+            "additionalContextLimit": 500
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|apply_patch",
@@ -23,6 +38,53 @@
             "commandWindows": "cmd /c if exist \".agents\\skills\\impeccable\\scripts\\impeccable.cmd\" \".agents\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
             "timeout": 30,
             "statusMessage": "Design deep pass"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'repo_root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; [ -x \"$repo_root/scripts/agent-hook-run.sh\" ] || exit 0; exec \"$repo_root/scripts/agent-hook-run.sh\" codex stop'",
+            "commandWindows": "cmd /c for /f \"delims=\" %i in ('git rev-parse --show-toplevel') do py -3 \"%i\\scripts\\agent-hooks.py\" hook codex stop",
+            "timeout": 3,
+            "statusMessage": "Finalizing local usage metrics"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'repo_root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; [ -x \"$repo_root/scripts/agent-hook-run.sh\" ] || exit 0; exec \"$repo_root/scripts/agent-hook-run.sh\" codex prompt'",
+            "commandWindows": "cmd /c for /f \"delims=\" %i in ('git rev-parse --show-toplevel') do py -3 \"%i\\scripts\\agent-hooks.py\" hook codex prompt",
+            "timeout": 10,
+            "statusMessage": "Loading task-specific project context",
+            "additionalContextLimit": 1200
+          }
+        ]
+      }
+    ],
+    "PostModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'repo_root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; [ -x \"$repo_root/scripts/agent-hook-run.sh\" ] || exit 0; exec \"$repo_root/scripts/agent-hook-run.sh\" codex model'",
+            "commandWindows": "cmd /c for /f \"delims=\" %i in ('git rev-parse --show-toplevel') do py -3 \"%i\\scripts\\agent-hooks.py\" hook codex model",
+            "timeout": 3,
+            "statusMessage": "Recording local usage metrics"
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'repo_root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; [ -x \"$repo_root/scripts/agent-hook-run.sh\" ] || exit 0; exec \"$repo_root/scripts/agent-hook-run.sh\" codex interrupt'",
+            "commandWindows": "cmd /c for /f \"delims=\" %i in ('git rev-parse --show-toplevel') do py -3 \"%i\\scripts\\agent-hooks.py\" hook codex interrupt",
+            "timeout": 3,
+            "statusMessage": "Closing local usage metrics"
           }
         ]
       }
