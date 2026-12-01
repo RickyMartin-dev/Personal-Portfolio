@@ -20,6 +20,7 @@ Maintain Ricky Martin's portfolio and deployed chatbot as one small, reviewable 
 - `backend/` and its Terraform describe the active FastAPI/LangGraph deployment. Local UI development and checks do not require AWS credentials, `.env`, Terraform apply, or a live model call.
 - The production chatbot endpoint is recorded in `frontend/production-api-endpoint.txt`. The deploy workflow compares it to the Terraform plan before applying; endpoint changes require a separate reviewed migration and must not replace the API in place.
 - Never expose AI credentials in browser code. Do not persist prompts or replies in logs, S3, or a database. Log token counts, model, latency, request ID, and status only.
+- Project Starter prompt hooks may pass the local coding-agent request through stdin for bounded history lookup; do not persist that prompt. Codex-only developer metrics stay in ignored `.agent-state/metrics/`, are prompt-free and capped, and must never be presented as portfolio-chatbot or AWS usage.
 - The public API is unauthenticated; CORS is not authentication. Retain schema validation, message/context limits, Bedrock safety checks, and API Gateway throttling.
 - Existing AWS resources were not changed by the Pages work. Do not modify or retire them during a Pages-only task.
 

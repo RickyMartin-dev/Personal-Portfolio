@@ -394,7 +394,7 @@ def main() -> int:
                 if not snapshot_file.is_file():
                     raise OSError("snapshot path is not a regular file")
                 summary = safe_text(snapshot_file.read_text(encoding="utf-8"))
-            except OSError as exc:
+            except (OSError, ArchiveError) as exc:
                 message = f"Could not read local snapshot: {exc}"
                 write_failure_marker(project_dir, message)
                 print(f"snapshot archive warning: {message}", file=sys.stderr)

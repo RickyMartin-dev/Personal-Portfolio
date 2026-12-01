@@ -93,4 +93,19 @@ if ! grep -qF '"activeHooksPresent":null' <<<"$external_hook_output"; then
   exit 1
 fi
 
-printf 'catchup check passed: inventory is bounded, read-only, and preserves the target.\n'
+if command -v python3 >/dev/null 2>&1; then
+  benchmark_output="$(python3 "$ROOT_DIR/scripts/benchmark-onboarding.py" --json)"
+  python3 -c 'import json,sys; result=json.load(sys.stdin); assert result["syntheticFixture"] and result["readOnly"] and result["conflictCoverageComplete"] and result["preservedTrackedAndUntrackedState"] and not result["sensitiveContentsLeaked"] and not result["integrationApplied"]' <<<"$benchmark_output" || {
+    printf 'synthetic onboarding benchmark did not preserve its target or detect the expected conflicts.\n' >&2
+    exit 1
+  }
+  benchmark_text="$(python3 "$ROOT_DIR/scripts/benchmark-onboarding.py")"
+  if [[ "$benchmark_text" != *'Conflict surfaces: 6 ('* || "$benchmark_text" != *'Existing working-tree state preserved: True'* ]]; then
+    printf 'synthetic onboarding benchmark human-readable output is incomplete.\n' >&2
+    exit 1
+  fi
+else
+  printf 'synthetic onboarding benchmark skipped: Python 3 is optional.\n'
+fi
+
+printf 'catchup check passed: inventory is bounded and read-only; synthetic onboarding preserves the target and detects conflicts.\n'

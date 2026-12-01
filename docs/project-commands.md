@@ -49,6 +49,9 @@ The `backend/` FastAPI/LangGraph code and Terraform roots deploy the assistant, 
 
 ```bash
 ./scripts/project start --task "Describe the task"
+./scripts/project orient --task "Describe the task" --json
+./scripts/project metrics
+./scripts/project provider-smoke
 ./scripts/project catchup --target ../another-repo --json
 ./scripts/project recall "relevant past work"
 ./scripts/project check
@@ -59,5 +62,9 @@ The `backend/` FastAPI/LangGraph code and Terraform roots deploy the assistant, 
 `start` refreshes ignored local context and the task checkpoint. If this checkout has no configured custom Git hooks path or active native hooks, it may set the local `core.hooksPath` to `.githooks`; the hook status is reported. Session hooks are local provider configuration, require provider trust, and do not call AWS or a model. Cursor cloud agents may not run the startup hook, so `AGENTS.md` remains the fallback.
 
 `catchup` is a bounded, read-only inventory for an existing repository. `recall` searches a bounded set of Git subjects and canonical Markdown in this repository; it excludes ignored `resources/`, local state, and external services. `$update-repo` / `/update-repo` and `$update-project-logic` / `/update-project-logic` are agent workflows, not hosted services: they use current official sources when invoked and record dated research under `docs/research/`.
+
+`orient` is the prompt-hook path for Codex and Claude Code. It accepts `--task-stdin` so prompt text is not exposed in a process argument, returns bounded history and due-review context, and does not write the prompt to disk. `metrics` reads local Codex-only measurements in ignored `.agent-state/metrics/`; it can report token fields and turn timing but cannot report dollar cost or the public chatbot's AWS usage. Use `./scripts/project metrics disable|enable|clear` to control or erase collection. None of these commands calls AWS, sends metrics elsewhere, or adds infrastructure. The prompt context can add a small, bounded input to your local coding-agent request.
+
+`provider-smoke` runs only `codex --version` and `claude --version` when available and validates the checked-in hook manifests. It does not start a provider session or make a model/API request. `python3 scripts/benchmark-onboarding.py` measures the read-only catch-up inventory using a disposable synthetic repository; it does not touch a real adopter project.
 
 Use `.agent-state/second-brain-checkpoint.md` for the active task handoff and keep secrets, customer data, and raw external payloads out of the archive. Portfolio application checks remain those listed above and in `./scripts/test.sh`; the starter check does not replace UI, backend, or Terraform verification.

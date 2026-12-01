@@ -91,6 +91,27 @@ fi
 rm "$project/.agent-state/second-brain-checkpoint.md"
 mv "$saved_checkpoint" "$project/.agent-state/second-brain-checkpoint.md"
 
+# A caller-supplied snapshot file is also an input boundary. Reject symlinks
+# through the normal warning path instead of leaking a Python traceback.
+snapshot_file_target="$TEMP_DIR/snapshot-file-target.md"
+snapshot_file_link="$TEMP_DIR/snapshot-file-link.md"
+printf 'snapshot file symlink sentinel\n' > "$snapshot_file_target"
+ln -s "$snapshot_file_target" "$snapshot_file_link"
+snapshot_file_output="$(python3 "$helper" --archive-root "$vault" --project-dir "$project" --agent codex --kind task --snapshot-file "$snapshot_file_link" 2>&1 || true)"
+grep -qF 'snapshot archive warning: Could not read local snapshot:' <<<"$snapshot_file_output" || {
+  printf 'snapshot archiver did not route a symlinked input through its warning path.\n' >&2
+  exit 1
+}
+if grep -qF 'Traceback' <<<"$snapshot_file_output" || \
+   grep -R -qF 'snapshot file symlink sentinel' "$vault/raw/project-snapshots"; then
+  printf 'snapshot archiver exposed an exception or read through a symlinked input.\n' >&2
+  exit 1
+fi
+[[ -f "$project/.agent-state/second-brain-archive-warning.md" ]] || {
+  printf 'snapshot input symlink warning marker missing.\n' >&2
+  exit 1
+}
+
 # Archiving repository facts must not invoke a configured fsmonitor command.
 fsmonitor_marker="$TEMP_DIR/fsmonitor-was-run"
 fsmonitor_hook="$TEMP_DIR/fsmonitor-hook.sh"
@@ -192,8 +213,19 @@ if [[ "$separated_output" == *"$api_key"* || "$separated_output" == *"$github_pa
   exit 1
 fi
 oversized_vault="$TEMP_DIR/oversized-brain"
-oversized_summary="$(head -c 70000 /dev/zero | tr '\0' 'z')"
-python3 "$helper" --archive-root "$oversized_vault" --project-dir "$project" --agent codex --kind task --summary "$oversized_summary" >/dev/null
+python3 - "$helper" "$oversized_vault" "$project" <<'PY'
+import subprocess
+import sys
+
+helper, archive_root, project = sys.argv[1:]
+subprocess.run(
+    [sys.executable, helper, "--archive-root", archive_root, "--project-dir", project,
+     "--agent", "codex", "--kind", "task", "--summary", "z" * 70_000],
+    stdout=subprocess.DEVNULL,
+    check=True,
+    timeout=5,
+)
+PY
 oversized_note="$(find "$oversized_vault/raw/project-snapshots" -type f -name '*.md' | head -n 1)"
 if [[ -z "$oversized_note" ]] || (( $(wc -c < "$oversized_note") > 70000 )) || \
    ! grep -qF 'Snapshot truncated at 64,000 characters.' "$oversized_note"; then

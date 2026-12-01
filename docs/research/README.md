@@ -23,6 +23,7 @@ Use `backlog.md` to keep unanswered questions visible between research passes.
 - `2026-09-luna-operating-system-ecosystems.md`, `2026-09-luna-operating-system-governance.md`, and `2026-09-luna-operating-system-operations.md` — independent Luna research reports for this upgrade.
 - `2026-10-24-update-project-logic.md` — current Codex/Claude skill formats and evidence-led AI development guidance for the cross-agent refresh skill.
 - `2026-11-29-update-repo.md` — upstream Project Starter sync, verified provider hook behavior, tool versions, and portfolio-specific merge decisions.
+- `2026-11-30-update-repo.md` — follow-up Project Starter sync, current prompt/model hook contracts, and local verification boundaries.
 
 ## Freshness
 

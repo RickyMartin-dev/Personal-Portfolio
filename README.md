@@ -47,7 +47,7 @@ The backend's runtime, privacy, retrieval, and operating-cost details are docume
 
 ## Project Starter
 
-This repository includes Project Starter's portable agent workflow, scripts, checks, prompts, provider adapters, and the Impeccable design skill for Codex, Claude Code, and Cursor. Product-specific design context lives in [`PRODUCT.md`](PRODUCT.md) and [`DESIGN.md`](DESIGN.md). See [`AGENTS.md`](AGENTS.md) and the [`docs/`](docs/) knowledge map.
+This repository includes Project Starter's portable agent workflow, scripts, checks, prompts, provider adapters, local prompt-free Codex measurements, and the Impeccable design skill for Codex, Claude Code, and Cursor. Local agent metrics stay in ignored `.agent-state/` and are separate from the public chatbot's AWS monitoring. Product-specific design context lives in [`PRODUCT.md`](PRODUCT.md) and [`DESIGN.md`](DESIGN.md). See [`AGENTS.md`](AGENTS.md) and the [`docs/`](docs/) knowledge map.
 
 ## Project guides
 

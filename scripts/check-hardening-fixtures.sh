@@ -16,7 +16,7 @@ for provider in .claude .cursor; do
 done
 
 copy_fixture() {
-  mkdir -p "$TEMP_DIR/.github/workflows" "$TEMP_DIR/.agentic/fixtures" "$TEMP_DIR/scripts" "$TEMP_DIR/.cursor/rules" "$TEMP_DIR/.cursor/commands" "$TEMP_DIR/.claude/rules" "$TEMP_DIR/.claude/commands" "$TEMP_DIR/.claude/skills/update-project-logic/references" "$TEMP_DIR/.claude/skills/update-project-logic/evals" "$TEMP_DIR/.claude/skills/update-repo/evals" "$TEMP_DIR/.agents/skills/update-project-logic/references" "$TEMP_DIR/.agents/skills/update-project-logic/evals" "$TEMP_DIR/.agents/skills/update-repo/evals" "$TEMP_DIR/.agents/skills/project-catchup/agents" "$TEMP_DIR/prompts" "$TEMP_DIR/docs/state/proposals" "$TEMP_DIR/docs/compactions" "$TEMP_DIR/docs/research" "$TEMP_DIR/docs/upgrades" "$TEMP_DIR/agents/specialists" "$TEMP_DIR/.lavish" "$TEMP_DIR/.githooks"
+  mkdir -p "$TEMP_DIR/.github/workflows" "$TEMP_DIR/.agentic/fixtures" "$TEMP_DIR/scripts" "$TEMP_DIR/.codex" "$TEMP_DIR/.cursor/rules" "$TEMP_DIR/.cursor/commands" "$TEMP_DIR/.claude/rules" "$TEMP_DIR/.claude/commands" "$TEMP_DIR/.claude/skills/update-project-logic/references" "$TEMP_DIR/.claude/skills/update-project-logic/evals" "$TEMP_DIR/.claude/skills/update-repo/evals" "$TEMP_DIR/.agents/skills/update-project-logic/references" "$TEMP_DIR/.agents/skills/update-project-logic/evals" "$TEMP_DIR/.agents/skills/update-repo/evals" "$TEMP_DIR/.agents/skills/project-catchup/agents" "$TEMP_DIR/prompts" "$TEMP_DIR/docs/state/proposals" "$TEMP_DIR/docs/compactions" "$TEMP_DIR/docs/research" "$TEMP_DIR/docs/experiments" "$TEMP_DIR/docs/upgrades" "$TEMP_DIR/agents/specialists" "$TEMP_DIR/.lavish" "$TEMP_DIR/.githooks"
   cp "$ROOT_DIR/scripts/check-secrets.sh" "$TEMP_DIR/scripts/"
   cp "$ROOT_DIR/scripts/check-workflows.sh" "$TEMP_DIR/scripts/"
   cp "$ROOT_DIR/scripts/check-instruction-surfaces.sh" "$TEMP_DIR/scripts/"
@@ -26,9 +26,15 @@ copy_fixture() {
   cp "$ROOT_DIR/scripts/check-update-repo.sh" "$TEMP_DIR/scripts/"
   cp "$ROOT_DIR/scripts/check-catchup.sh" "$TEMP_DIR/scripts/"
   cp "$ROOT_DIR/scripts/agent-session-start.sh" "$TEMP_DIR/scripts/"
+  cp "$ROOT_DIR/scripts/agent-hook-run.sh" "$TEMP_DIR/scripts/"
+  cp "$ROOT_DIR/scripts/agent-hooks.py" "$TEMP_DIR/scripts/"
+  cp "$ROOT_DIR/scripts/check-agent-hooks.py" "$TEMP_DIR/scripts/"
+  cp "$ROOT_DIR/scripts/benchmark-onboarding.py" "$TEMP_DIR/scripts/"
+  cp "$ROOT_DIR/scripts/provider-runtime-smoke.py" "$TEMP_DIR/scripts/"
   cp "$ROOT_DIR/scripts/archive_snapshot.py" "$TEMP_DIR/scripts/"
   cp "$ROOT_DIR/scripts/secret_redaction.py" "$TEMP_DIR/scripts/"
   cp "$ROOT_DIR/.agentic/manifest.json" "$TEMP_DIR/.agentic/"
+  cp "$ROOT_DIR/.codex/hooks.json" "$TEMP_DIR/.codex/"
   cp "$ROOT_DIR/.agentic/secret-scan-ignore" "$TEMP_DIR/.agentic/"
   cp "$ROOT_DIR/.agentic/fixtures/untrusted-repo-note.md" "$TEMP_DIR/.agentic/fixtures/"
   cp "$ROOT_DIR/.agents/skills/update-project-logic/SKILL.md" "$TEMP_DIR/.agents/skills/update-project-logic/"
@@ -55,6 +61,8 @@ copy_fixture() {
   cp "$ROOT_DIR/docs/state/proposals/README.md" "$TEMP_DIR/docs/state/proposals/"
   cp "$ROOT_DIR/docs/operating-system.md" "$TEMP_DIR/docs/"
   cp "$ROOT_DIR/docs/automation.md" "$TEMP_DIR/docs/"
+  cp "$ROOT_DIR/docs/experiments/agent-performance-baseline.md" "$TEMP_DIR/docs/experiments/"
+  cp "$ROOT_DIR/docs/experiments/onboarding-measurement.md" "$TEMP_DIR/docs/experiments/"
   cp "$ROOT_DIR/docs/compactions/README.md" "$TEMP_DIR/docs/compactions/"
   cp "$ROOT_DIR/docs/state/automatic-handoff.md" "$TEMP_DIR/docs/state/"
   cp "$ROOT_DIR/docs/research/README.md" "$TEMP_DIR/docs/research/"

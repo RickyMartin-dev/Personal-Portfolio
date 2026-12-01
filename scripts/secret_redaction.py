@@ -26,9 +26,8 @@ SECRET_PATTERNS = (
     (re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (
         re.compile(
-            r'''(?i)(?P<prefix>["']?[A-Z0-9_.-]*(?:PASSWORD|PASSWD|SECRET|TOKEN|'''
-            r'''API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY)[A-Z0-9_.-]*'''
-            r'''["']?\s*[:=]\s*["']?)(?P<value>[^\s,"'`}\]]+)'''
+            r'''(?i)(?<![A-Z0-9_.-])(?P<prefix>["']?[A-Z0-9_.-]{1,160}["']?'''
+            r'''\s*[:=]\s*["']?)(?P<value>[^\s,"'`}\]]+)'''
         ),
         "assignment",
     ),
@@ -43,7 +42,13 @@ def safe_text(value: Any) -> str:
     text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
     for pattern, replacement in SECRET_PATTERNS:
         if replacement == "assignment":
-            text = pattern.sub(lambda match: f"{match.group('prefix')}[REDACTED]", text)
+            def redact_assignment(match: re.Match[str]) -> str:
+                key = re.split(r"[:=]", match.group("prefix"), maxsplit=1)[0].strip().strip("\"'")
+                if re.search(r"(?i)(?:PASSWORD|PASSWD|SECRET|TOKEN|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY)", key):
+                    return f"{match.group('prefix')}[REDACTED]"
+                return match.group(0)
+
+            text = pattern.sub(redact_assignment, text)
         else:
             text = pattern.sub(replacement, text)
     if len(text) > MAX_SNAPSHOT_CHARS:

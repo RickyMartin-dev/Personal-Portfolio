@@ -45,6 +45,11 @@ usage() {
   cat <<'EOF'
 Usage:
   ./scripts/project start [--task "request"] [--json]
+  ./scripts/project orient --task "request" [--json]
+  ./scripts/project metrics [--json]
+  ./scripts/project provider-smoke
+  ./scripts/project metrics annotate <latest|turn-key> --outcome <pass|partial|fail> --process <followed|partial|missed> --cleanliness <clean|dirty|unknown> [--rating 1-5]
+  ./scripts/project metrics clear
   ./scripts/project catchup [--target PATH] [--json]
   ./scripts/project finish [--summary "outcome"] [--json] [--friction "area|symptom|cause|fix[|status[|check]]"]...
   ./scripts/project archive-snapshot --summary "outcome" [--agent codex|claude]
@@ -67,6 +72,9 @@ Usage:
 
 Commands:
   start    Automatically orient the active agent and refresh local context.
+  orient   Retrieve bounded task-aware history and review signals without storing the prompt.
+  metrics  Summarize or annotate local, prompt-free agent measurements.
+  provider-smoke  Record installed provider versions and local hook config without starting agents.
   catchup  Print a read-only inventory of project instructions, harnesses, and quality signals.
   finish   Automatically verify work and capture a durable handoff.
   archive-snapshot  Save a concise snapshot to PROJECT_SNAPSHOT_ARCHIVE_ROOT when configured.
@@ -826,11 +834,16 @@ EOF2
 }
 
 recall_history() {
-  local query="$1" limit="${2:-5}" json="${3:-false}" local_context="${4:-false}"
+  local query="$1" limit="${2:-5}" json="${3:-false}" local_context="${4:-false}" fast="${5:-false}"
   # Bound both the in-memory candidate list and the number of Git subjects read
   # so recall cost stays predictable as local project history grows.
   local candidates='' path term title score hit line_number snippet relative hash subject sorted
   local markdown_record_limit=450 skill_record_limit=50 git_commit_limit=500
+  if [[ "$fast" == true ]]; then
+    markdown_record_limit=40
+    skill_record_limit=10
+    git_commit_limit=50
+  fi
   local first=true count=0
   local -a terms=()
   while IFS= read -r term; do
@@ -864,22 +877,50 @@ recall_history() {
     ' "$path")"
     title="$(sanitize_summary "${title:-$(basename "$path" .md)}" | cut -c 1-120)"
     score=0
-    for term in "${terms[@]}"; do
-      if grep -qiF -- "$term" "$path"; then
-        score=$((score + 1))
-        if printf '%s' "$title" | grep -qiF -- "$term"; then
-          score=$((score + 2))
-        fi
-      fi
-    done
-    (( score > 0 )) || continue
     hit=''
-    for term in "${terms[@]}"; do
-      hit="$(grep -inF -m 1 -- "$term" "$path" 2>/dev/null || true)"
-      [[ -n "$hit" ]] && break
-    done
-    line_number="${hit%%:*}"
-    snippet="$(sanitize_summary "${hit#*:}" | cut -c 1-180)"
+    if [[ "$fast" == true ]]; then
+      hit="$(awk -v query_terms="${terms[*]}" -v file_title="$title" '
+        BEGIN {
+          term_count = split(query_terms, wanted, " ")
+          title_text = tolower(file_title)
+          for (i = 1; i <= term_count; i++) {
+            if (index(title_text, wanted[i])) found[i] = 1
+          }
+        }
+        {
+          line_text = tolower($0)
+          matched = 0
+          for (i = 1; i <= term_count; i++) {
+            if (index(line_text, wanted[i])) { found[i] = 1; matched = 1 }
+          }
+          if (matched && first_line == "") first_line = NR "\t" $0
+        }
+        END {
+          for (i = 1; i <= term_count; i++) if (found[i]) score++
+          if (score > 0) print score "\t" first_line
+        }
+      ' "$path")"
+      [[ -n "$hit" ]] || continue
+      IFS=$'\t' read -r score hit <<< "$hit"
+      line_number="${hit%%$'\t'*}"
+      snippet="$(sanitize_summary "${hit#*$'\t'}" | cut -c 1-180)"
+    else
+      for term in "${terms[@]}"; do
+        if grep -qiF -- "$term" "$path"; then
+          score=$((score + 1))
+          if printf '%s' "$title" | grep -qiF -- "$term"; then
+            score=$((score + 2))
+          fi
+        fi
+      done
+      (( score > 0 )) || continue
+      for term in "${terms[@]}"; do
+        hit="$(grep -inF -m 1 -- "$term" "$path" 2>/dev/null || true)"
+        [[ -n "$hit" ]] && break
+      done
+      line_number="${hit%%:*}"
+      snippet="$(sanitize_summary "${hit#*:}" | cut -c 1-180)"
+    fi
     candidates+="$score"$'\t'"$relative"$'\t'"$(sanitize_summary "$title" | cut -c 1-120)"$'\t'"$line_number"$'\t'"$snippet"$'\n'
   done < <(
     cd "$ROOT_DIR"
@@ -1458,6 +1499,40 @@ start_session() {
   fi
 }
 
+orient_session() {
+  local task='' json=false task_stdin=false
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --task) task="${2:-}"; shift 2 ;;
+      --task-stdin) task_stdin=true; shift ;;
+      --json) json=true; shift ;;
+      *) printf 'unknown orient option: %s\n' "$1" >&2; exit 2 ;;
+    esac
+  done
+  if [[ "$task_stdin" == true ]]; then
+    if [[ -n "$task" ]]; then
+      printf 'use either --task or --task-stdin, not both.\n' >&2
+      exit 2
+    fi
+    task="$(cat)"
+  fi
+  if [[ -z "$task" ]]; then
+    printf 'usage: ./scripts/project orient --task "request" [--json]\n' >&2
+    exit 2
+  fi
+  if [[ "$json" == true ]]; then
+    local history signals
+    history="$(recall_history "$task" 5 false false true)"
+    signals="$(suggest_upgrades --json 2>/dev/null || printf '{"signals":[]}')"
+    printf '{"status":"ready","history":"%s","upgradeSignals":%s,"historyLimit":5,"historyRecordLimit":40}\n' \
+      "$(json_safe "$history")" "$signals"
+  else
+    ensure_agent_state_safe || return 1
+    refresh_local_context "$task"
+    printf 'task-aware local context refreshed: .agent-state/session-context.md\n'
+  fi
+}
+
 finish_session() {
   local summary='Session completed; inspect the diff and verification evidence.'
   local title='Automatic project session'
@@ -1862,6 +1937,26 @@ case "${1:-}" in
   start)
     shift
     start_session "$@"
+    ;;
+  orient)
+    shift
+    orient_session "$@"
+    ;;
+  metrics)
+    shift
+    if ! command -v python3 >/dev/null 2>&1; then
+      printf 'agent metrics require optional Python 3; project workflows remain available without it.\n' >&2
+      exit 2
+    fi
+    exec python3 "$ROOT_DIR/scripts/agent-hooks.py" metrics "$@"
+    ;;
+  provider-smoke)
+    shift
+    if ! command -v python3 >/dev/null 2>&1; then
+      printf 'provider smoke needs optional Python 3; local contract checks remain available without it.\n' >&2
+      exit 2
+    fi
+    exec python3 "$ROOT_DIR/scripts/provider-runtime-smoke.py" "$@"
     ;;
   catchup)
     shift

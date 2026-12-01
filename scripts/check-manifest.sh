@@ -10,7 +10,7 @@ if [[ ! -f "$manifest" ]]; then
 fi
 
 failures=0
-for key in schemaVersion templateVersion sourceOfTruth doctorCommand releaseCheckCommand startCommand sessionStartHelper automaticSessionStartProviders catchupCommand catchupPrompt codexCatchupSkill claudeCatchupCommand cursorCatchupCommand finishCommand historyRecallCommand historySearchScope autopilotPrompt localContextDirectory automaticHandoff hooksDirectory learningProposalDirectory promotionPrompt compactionCommand compactionDirectory snapshotArchiveHelper snapshotSecretRedactor snapshotArchiveDirectory snapshotArchiveEnvironmentVariable codexProjectSkill claudeProjectSkill cursorProjectLogicSkillSource projectLogicPrompt currentPracticeReviewCadence codexUpdateRepoSkill claudeUpdateRepoSkill cursorUpdateRepoSkillSource updateRepoPrompt frameworkCompatibilityReviewCadence researchCommand researchDirectory upgradeCommand upgradeSuggestionCommand upgradeDirectory specialistCommand specialistDirectory specialistFactoryPrompt presentationArtifact workflowIds hardeningChecks adapterSurfaces durableState mutableProjectFiles upgradePolicy; do
+for key in schemaVersion templateVersion sourceOfTruth doctorCommand releaseCheckCommand startCommand taskOrientationCommand taskOrientationHelper taskOrientationProviders localAgentMetrics providerSmokeCommand onboardingBenchmark sessionStartHelper automaticSessionStartProviders catchupCommand catchupPrompt codexCatchupSkill claudeCatchupCommand cursorCatchupCommand finishCommand historyRecallCommand historySearchScope autopilotPrompt localContextDirectory automaticHandoff hooksDirectory learningProposalDirectory promotionPrompt compactionCommand compactionDirectory snapshotArchiveHelper snapshotSecretRedactor snapshotArchiveDirectory snapshotArchiveEnvironmentVariable codexProjectSkill claudeProjectSkill cursorProjectLogicSkillSource projectLogicPrompt currentPracticeReviewCadence codexUpdateRepoSkill claudeUpdateRepoSkill cursorUpdateRepoSkillSource updateRepoPrompt frameworkCompatibilityReviewCadence researchCommand researchDirectory upgradeCommand upgradeSuggestionCommand upgradeDirectory specialistCommand specialistDirectory specialistFactoryPrompt presentationArtifact workflowIds hardeningChecks adapterSurfaces durableState mutableProjectFiles upgradePolicy; do
   if ! grep -qE "^[[:space:]]+\"$key\"[[:space:]]*:" "$manifest"; then
     printf 'manifest missing key: %s\n' "$key" >&2
     failures=$((failures + 1))
@@ -113,6 +113,12 @@ expected_values=(
   '"doctorCommand": "./scripts/project doctor"'
   '"releaseCheckCommand": "./scripts/project release-check"'
   '"startCommand": "./scripts/project start --task <request>"'
+  '"taskOrientationCommand": "./scripts/project orient --task <request>"'
+  '"taskOrientationHelper": "scripts/agent-hooks.py"'
+  '"taskOrientationProviders": "Codex and Claude Code prompt-submit hooks; Cursor uses start --task because prompt context injection is unsupported"'
+  '"localAgentMetrics": "Codex model request and turn timing only; local, prompt-free, bounded at 5 MB, opt-out enabled"'
+  '"providerSmokeCommand": "./scripts/project provider-smoke"'
+  '"onboardingBenchmark": "scripts/benchmark-onboarding.py"'
   '"sessionStartHelper": "scripts/agent-session-start.sh"'
   '"automaticSessionStartProviders": "Codex, Claude Code, and local Cursor sessions; provider hooks must be enabled and trusted"'
   '"catchupCommand": "./scripts/project catchup [--target PATH] [--json]"'
@@ -164,7 +170,7 @@ for value in "${expected_values[@]}"; do
   fi
 done
 
-for path in AGENTS.md CLAUDE.md .agents/skills .agents/skills/update-project-logic/SKILL.md .agents/skills/project-catchup/SKILL.md .agents/skills/update-repo/SKILL.md .claude/rules .claude/commands .claude/commands/catchup.md .claude/skills .claude/skills/update-repo/SKILL.md .cursor/rules .cursor/commands .cursor/commands/catchup.md docs/state docs/state/proposals docs/compactions docs/research docs/upgrades agents agents/specialists .lavish .githooks prompts/promote.md prompts/factory.md prompts/autopilot.md prompts/catchup.md prompts/update-project-logic.md prompts/update-repo.md docs/automation.md scripts/agent-session-start.sh scripts/archive_snapshot.py scripts/secret_redaction.py scripts/check-catchup.sh scripts/check-update-repo.sh; do
+for path in AGENTS.md CLAUDE.md .agents/skills .agents/skills/update-project-logic/SKILL.md .agents/skills/project-catchup/SKILL.md .agents/skills/update-repo/SKILL.md .claude/rules .claude/commands .claude/commands/catchup.md .claude/skills .claude/skills/update-repo/SKILL.md .cursor/rules .cursor/commands .cursor/commands/catchup.md docs/state docs/state/proposals docs/compactions docs/research docs/upgrades agents agents/specialists .lavish .githooks prompts/promote.md prompts/factory.md prompts/autopilot.md prompts/catchup.md prompts/update-project-logic.md prompts/update-repo.md docs/automation.md scripts/agent-session-start.sh scripts/agent-hook-run.sh scripts/agent-hooks.py scripts/provider-runtime-smoke.py scripts/benchmark-onboarding.py scripts/check-agent-hooks.py scripts/archive_snapshot.py scripts/secret_redaction.py scripts/check-catchup.sh scripts/check-update-repo.sh docs/experiments/agent-performance-baseline.md docs/experiments/onboarding-measurement.md; do
   if [[ ! -e "$ROOT_DIR/$path" ]]; then
     printf 'manifest-referenced path is missing: %s\n' "$path" >&2
     failures=$((failures + 1))
@@ -177,8 +183,12 @@ for check in check-secrets.sh check-workflows.sh check-instruction-surfaces.sh c
     failures=$((failures + 1))
   fi
 done
+if ! grep -qF '"scripts/check-agent-hooks.py"' "$manifest"; then
+  printf 'manifest hardeningChecks is missing scripts/check-agent-hooks.py.\n' >&2
+  failures=$((failures + 1))
+fi
 
-for workflow in plan verify review learn research promote compact upgrade specialist present autopilot catchup recall update-project-logic update-repo; do
+for workflow in plan verify review learn research promote compact upgrade specialist present autopilot catchup recall orient metrics provider-smoke update-project-logic update-repo; do
   if ! grep -qF "\"$workflow\"" "$manifest"; then
     printf 'manifest workflowIds is missing: %s.\n' "$workflow" >&2
     failures=$((failures + 1))

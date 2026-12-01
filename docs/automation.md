@@ -29,6 +29,10 @@ The session hook calls `start --json` without a task because it runs before the 
 
 The history search is lexical and deliberately bounded. It does not search raw transcripts, `.agent-state/`, ignored `resources/`, external services, or non-project repositories. Results are historical evidence, not current instructions. The agent reads the generated context before acting. Run `./scripts/project recall "<query>" [--limit 1-10]` for an explicit search.
 
+Codex and Claude Code prompt-submit hooks can add task-specific history and due-review reminders before a model request. They pass the prompt to `./scripts/project orient` through standard input, keep it in memory only, and return at most five matches from 40 Markdown records, 10 skill files, and 50 Git commits. Context is capped at 3,200 characters; no match means no injected context. Cursor does not receive prompt-submit context and continues to use `start --task`.
+
+Codex also records provider-reported model, token fields, request status, turn duration, and basic working-tree cleanliness in ignored `.agent-state/metrics/events.jsonl`. The local log stops growing at 5 MB. It stores no prompt, response, transcript path, filename, or diff content. View it with `./scripts/project metrics`, stop capture with `./scripts/project metrics disable`, resume with `./scripts/project metrics enable`, or erase it with `./scripts/project metrics clear`. These are measurements of local coding-agent sessions; they do not report the public chatbot's AWS usage, compute costs, or token costs, and they send no data to AWS or another service. Prompt context can add a small bounded amount of input to local coding-agent requests; it does not add AWS charges.
+
 At the end of a meaningful session, the agent runs:
 
 ```bash
@@ -53,6 +57,8 @@ Each start also creates `.agent-state/second-brain-checkpoint.md`, an ignored lo
 Automatic snapshots use the checkpoint's `Open work and next action` entry. If it is missing or still a template placeholder, the snapshot points the next agent to review active plans and upgrade suggestions.
 
 `start` is intentionally the fast path. Run `./scripts/project check` for the complete local hardening suite and `./scripts/project release-check` before pushing; `finish` runs both. GitHub Actions also publishes weekly evidence-backed suggestions in the workflow summary.
+
+`./scripts/project provider-smoke` reports installed Codex and Claude versions and validates local hook configuration. It starts no agent and makes no provider API request. `python3 scripts/benchmark-onboarding.py` runs a synthetic, temporary catch-up fixture; it does not onboard or modify another repository.
 
 ## Optional shared second brain
 

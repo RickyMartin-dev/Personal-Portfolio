@@ -2,6 +2,13 @@
 
 All notable changes to the portfolio monorepo and its Project Starter integration are recorded here.
 
+## 2026-11-30
+
+- Synced Project Starter `d08f85c`: added bounded task-aware prompt context, local-only Codex usage measurements, a synthetic onboarding benchmark, and provider configuration smoke checks.
+- Kept metrics in ignored local state with a 5 MB cap and opt-out/clear commands. They store no prompts or replies, do not measure the public chatbot, and do not send data to AWS or another service.
+- Added the prompt privacy and metrics fixture plus the synthetic onboarding benchmark to the quality gate. Corrected provider smoke requirements to match the actual Claude hook events configured here.
+- Added regression coverage for archive snapshot-file symlinks so unsafe input produces the normal warning path rather than a traceback.
+
 ## 2026-11-29
 
 - Synced Project Starter `1f61cb9`: added provider session orientation, read-only catch-up, bounded history recall, framework compatibility review, additional hardening, and updated adapter documentation.
